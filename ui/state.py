@@ -8,11 +8,13 @@ DEFAULT_SESSION_STATE = {
     "alerts": [],
     "frames_processed": 0,
     "session_epoch": None,
-    "voice_enabled": True,
+    "voice_enabled": False,
     "alert_email_count": 0,
     "alert_last_sent": None,
     "alert_last_error": None,
-    "alerts_enabled": True,
+    "alerts_enabled": False,
+    "zone_source": "NONE",   # kept in sync by update_metrics() each frame
+    "zone_mode":   "auto",   # kept in sync by render_sidebar() each render
 }
 
 
