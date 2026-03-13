@@ -534,8 +534,10 @@ with st.container():
                     x, y = map(int, line.split(","))
                     pts.append((x, y))
                 detector.set_zone(pts)
-            except ValueError:
+            except Exception:
                 st.warning("Invalid zone input.")
+        else:
+            detector.zone_polygon = None
 
         if source_type == "Upload video":
             if uploaded_file is None:
