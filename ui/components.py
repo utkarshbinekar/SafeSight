@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 import time
 from typing import Callable
 
@@ -11,14 +12,15 @@ from ui.assets import load_logo
 
 @dataclass
 class SidebarConfig:
+    view_mode: str
     model_path: str
     confidence: float
     source_type: str
     uploaded_file: object | None
-    webcam_index: int
     use_manual_zone: bool
     zone_input: str
     zone_repeat_interval: int
+    selected_csv_path: str | None
 
 
 def draw_status_alerts(alert_box, alerts: list[str]) -> None:
@@ -55,18 +57,50 @@ def render_sidebar(
         )
         st.markdown("</div>", unsafe_allow_html=True)
 
-        model_path = st.text_input("Model Path", "best.pt")
+        model_path = "best.pt"
         confidence = st.slider("Detection confidence", 0.1, 0.9, 0.45, 0.05)
+        st.markdown("<div class='view-switch-label'>View</div>", unsafe_allow_html=True)
+        view_mode = st.radio(
+            "View",
+            ["Dashboard", "Graphs"],
+            index=0,
+            horizontal=True,
+            label_visibility="collapsed",
+        )
+
+        col1, col2 = st.columns(2)
+        if col1.button("Start"):
+            st.session_state.running = True
+            st.session_state.alerts = []
+            st.session_state.frames_processed = 0
+            st.session_state.session_epoch = int(time.time())
+            load_detector_fn.clear()
+        if col2.button("Stop"):
+            st.session_state.running = False
 
         st.divider()
         source_type = st.radio("Video Source", ["Upload video", "Webcam"], index=0)
         uploaded_file = None
-        webcam_index = 0
 
         if source_type == "Upload video":
             uploaded_file = st.file_uploader("Upload Video", type=["mp4", "avi", "mov"])
-        elif source_type == "Webcam":
-            webcam_index = st.number_input("Camera Index", 0, 5, 0)
+
+        data_dir = Path(__file__).resolve().parent.parent / "data"
+        csv_files = sorted(data_dir.glob("violations_*.csv"), reverse=True)
+        csv_labels = [path.name for path in csv_files]
+        selected_csv_path = None
+        if view_mode == "Graphs":
+            st.divider()
+            st.markdown("#### Graph Data")
+            if csv_files:
+                selected_csv_name = st.selectbox(
+                    "CSV Session",
+                    csv_labels,
+                    index=0,
+                )
+                selected_csv_path = str(data_dir / selected_csv_name)
+            else:
+                st.caption("No CSV sessions available yet.")
 
         st.divider()
         use_manual_zone = st.checkbox("Manual Restricted Zone")
@@ -120,17 +154,6 @@ def render_sidebar(
             st.caption(
                 f"Alert repeats every **{zone_repeat_interval}s** while the zone remains occupied."
             )
-
-        st.divider()
-        col1, col2 = st.columns(2)
-        if col1.button("Start"):
-            st.session_state.running = True
-            st.session_state.alerts = []
-            st.session_state.frames_processed = 0
-            st.session_state.session_epoch = int(time.time())
-            load_detector_fn.clear()
-        if col2.button("Stop"):
-            st.session_state.running = False
 
         st.divider()
         st.markdown("#### Email Alert Status")
@@ -190,14 +213,15 @@ def render_sidebar(
         st.caption("Last model refresh: 5 minutes ago")
 
     return SidebarConfig(
+        view_mode=view_mode,
         model_path=model_path,
         confidence=confidence,
         source_type=source_type,
         uploaded_file=uploaded_file,
-        webcam_index=webcam_index,
         use_manual_zone=use_manual_zone,
         zone_input=zone_input,
         zone_repeat_interval=zone_repeat_interval,
+        selected_csv_path=selected_csv_path,
     )
 
 

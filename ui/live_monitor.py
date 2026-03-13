@@ -32,7 +32,7 @@ def open_video_source(sidebar: SidebarConfig):
         tmp = tempfile.NamedTemporaryFile(delete=False)
         tmp.write(sidebar.uploaded_file.getbuffer())
         return cv2.VideoCapture(tmp.name)
-    return cv2.VideoCapture(sidebar.webcam_index)
+    return cv2.VideoCapture(0)
 
 
 def update_metrics(metrics_row, result) -> None:

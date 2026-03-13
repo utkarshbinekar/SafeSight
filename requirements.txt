@@ -10,3 +10,4 @@ deep-sort-realtime
 gtts
 pygame
 python-dotenv
+pandas

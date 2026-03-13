@@ -14,6 +14,7 @@ from ui.components import (
     render_header,
     render_sidebar,
 )
+from ui.graphs import render_graphs_view
 from ui.live_monitor import render_idle_state, run_monitoring_loop
 from ui.state import initialize_session_state
 from ui.styles import APP_STYLES
@@ -65,45 +66,48 @@ with st.container():
     render_header(sidebar.use_manual_zone, ALERTER_READY)
     st.write("")
 
-    left, right = st.columns([2.2, 1], gap="large")
-
-    with left:
-        metrics_row = st.empty()
-        st.write("")
-        feed_title, feed_caption = render_feed_caption(
-            sidebar.source_type,
-            sidebar.confidence,
-        )
-        st.subheader(feed_title)
-        st.caption(feed_caption)
-        video_placeholder = st.empty()
-
-    with right:
-        st.subheader("Active Alerts")
-        alert_box = st.empty()
-
-    if st.session_state.running:
-        if not Path(sidebar.model_path).exists():
-            st.error("Model file not found.")
-            st.stop()
-
-        detector = load_detector(
-            sidebar.model_path,
-            sidebar.confidence,
-            sidebar.source_type,
-            st.session_state.session_epoch,
-        )
-        run_monitoring_loop(
-            detector=detector,
-            sidebar=sidebar,
-            video_placeholder=video_placeholder,
-            metrics_row=metrics_row,
-            alert_box=alert_box,
-            alerter=alerter,
-            alerter_ready=ALERTER_READY,
-        )
+    if sidebar.view_mode == "Graphs":
+        render_graphs_view(sidebar.selected_csv_path)
     else:
-        render_idle_state(video_placeholder, alert_box)
+        left, right = st.columns([2.2, 1], gap="large")
+
+        with left:
+            metrics_row = st.empty()
+            st.write("")
+            feed_title, feed_caption = render_feed_caption(
+                sidebar.source_type,
+                sidebar.confidence,
+            )
+            st.subheader(feed_title)
+            st.caption(feed_caption)
+            video_placeholder = st.empty()
+
+        with right:
+            st.subheader("Active Alerts")
+            alert_box = st.empty()
+
+        if st.session_state.running:
+            if not Path(sidebar.model_path).exists():
+                st.error("Model file not found.")
+                st.stop()
+
+            detector = load_detector(
+                sidebar.model_path,
+                sidebar.confidence,
+                sidebar.source_type,
+                st.session_state.session_epoch,
+            )
+            run_monitoring_loop(
+                detector=detector,
+                sidebar=sidebar,
+                video_placeholder=video_placeholder,
+                metrics_row=metrics_row,
+                alert_box=alert_box,
+                alerter=alerter,
+                alerter_ready=ALERTER_READY,
+            )
+        else:
+            render_idle_state(video_placeholder, alert_box)
 
     st.write("")
     now = datetime.now().strftime("%b %d, %Y · %I:%M %p")

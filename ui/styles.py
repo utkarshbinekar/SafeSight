@@ -143,6 +143,12 @@ body, .stApp {
 
 .sidebar-brand-title { font-size: 1.35rem; font-weight: 700; color: var(--text-main); }
 .sidebar-brand-copy  { color: var(--text-muted); font-size: 0.9rem; }
+.view-switch-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-main);
+    margin-bottom: 0.35rem;
+}
 
 .empty-feed {
     min-height: 360px;
@@ -176,6 +182,17 @@ body, .stApp {
 .stSlider label,
 .stFileUploader label,
 .stNumberInput label { color: var(--text-main); }
+
+[data-testid="stSidebar"] [role="radiogroup"] {
+    gap: 0.45rem;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] label {
+    background: rgba(9,17,31,0.92);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0.45rem 0.75rem;
+}
 
 .stCaption, .stMarkdown p { color: var(--text-muted); }
 
