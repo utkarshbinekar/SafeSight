@@ -24,7 +24,14 @@ def load_page_icon() -> Image.Image | str:
         return "🛡️"
 
     icon = Image.open(PAGE_ICON_IMAGE).convert("RGBA")
-    return ImageOps.pad(icon, (256, 256), method=Image.Resampling.LANCZOS)
+    contained = ImageOps.contain(icon, (192, 192), method=Image.Resampling.LANCZOS)
+    canvas = Image.new("RGBA", (256, 256), (11, 18, 32, 255))
+    offset = (
+        (canvas.width - contained.width) // 2,
+        (canvas.height - contained.height) // 2,
+    )
+    canvas.paste(contained, offset, contained)
+    return canvas
 
 
 st.set_page_config(
@@ -39,16 +46,66 @@ st.markdown(
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
+:root {
+    --bg-main: #08111f;
+    --bg-shell: #0c1628;
+    --bg-card: rgba(13, 22, 38, 0.92);
+    --bg-card-strong: #0f1b31;
+    --bg-card-soft: #12233d;
+    --border: rgba(148, 163, 184, 0.14);
+    --border-strong: rgba(125, 211, 252, 0.24);
+    --text-main: #e5eefc;
+    --text-muted: #93a4bd;
+    --text-soft: #6f829d;
+    --accent: #4cc9f0;
+    --accent-soft: rgba(76, 201, 240, 0.12);
+    --danger-bg: rgba(127, 29, 29, 0.32);
+    --danger-text: #fecaca;
+}
+
 html, body, [class*="css"]  {
     font-family: 'Space Grotesk', sans-serif;
+    color: var(--text-main);
 }
 
 body {
-    background: radial-gradient(1200px 600px at 10% 10%, #f0f7ff 0%, #f7f8fb 35%, #ffffff 70%);
+    background:
+        radial-gradient(900px 520px at 12% 10%, rgba(31, 93, 155, 0.28) 0%, rgba(8, 17, 31, 0) 60%),
+        radial-gradient(760px 460px at 88% 2%, rgba(21, 128, 61, 0.16) 0%, rgba(8, 17, 31, 0) 58%),
+        linear-gradient(180deg, #050a14 0%, var(--bg-main) 55%, #050a14 100%);
+}
+
+.stApp {
+    background:
+        radial-gradient(900px 520px at 12% 10%, rgba(31, 93, 155, 0.28) 0%, rgba(8, 17, 31, 0) 60%),
+        radial-gradient(760px 460px at 88% 2%, rgba(21, 128, 61, 0.16) 0%, rgba(8, 17, 31, 0) 58%),
+        linear-gradient(180deg, #050a14 0%, var(--bg-main) 55%, #050a14 100%);
+}
+
+[data-testid="stAppViewContainer"] > .main {
+    background: transparent;
+}
+
+[data-testid="stSidebar"] {
+    background:
+        linear-gradient(180deg, rgba(5, 10, 20, 0.98) 0%, rgba(12, 22, 40, 0.96) 100%);
+    border-right: 1px solid var(--border);
+}
+
+[data-testid="stSidebar"] * {
+    color: var(--text-main);
+}
+
+.block-container {
+    max-width: 100%;
+    padding-top: 1rem;
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+    padding-bottom: 2rem;
 }
 
 .app-shell {
-    padding: 1.5rem 2rem 3rem 2rem;
+    padding: 0.5rem 0 2rem 0;
 }
 
 .title-bar {
@@ -58,9 +115,11 @@ body {
     gap: 1rem;
     padding: 1.25rem 1.5rem;
     border-radius: 20px;
-    background: linear-gradient(120deg, #0f172a 0%, #1e293b 55%, #0f172a 100%);
-    color: #f8fafc;
-    box-shadow: 0 18px 45px rgba(15, 23, 42, 0.25);
+    background:
+        linear-gradient(120deg, rgba(11, 18, 32, 0.98) 0%, rgba(17, 34, 58, 0.96) 58%, rgba(10, 18, 33, 0.98) 100%);
+    color: var(--text-main);
+    box-shadow: 0 20px 54px rgba(0, 0, 0, 0.32);
+    border: 1px solid var(--border-strong);
 }
 
 .title-bar h1 {
@@ -69,23 +128,28 @@ body {
 }
 
 .title-pill {
-    background: rgba(248, 250, 252, 0.15);
+    background: rgba(76, 201, 240, 0.14);
     padding: 0.35rem 0.75rem;
     border-radius: 999px;
     font-size: 0.85rem;
     letter-spacing: 0.03em;
+    color: #d9f6ff;
+    border: 1px solid rgba(76, 201, 240, 0.24);
 }
 
 .card {
-    background: #ffffff;
+    background: var(--bg-card);
     border-radius: 18px;
     padding: 1.25rem;
-    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-    border: 1px solid rgba(15, 23, 42, 0.06);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(18px);
+    min-height: 100%;
 }
 
 .card h3 {
     margin-top: 0;
+    color: var(--text-main);
 }
 
 .metric-grid {
@@ -95,18 +159,21 @@ body {
 }
 
 .metric-card {
-    background: #0f172a;
-    color: #f8fafc;
+    background:
+        linear-gradient(180deg, rgba(15, 27, 49, 0.98) 0%, rgba(9, 17, 31, 0.98) 100%);
+    color: var(--text-main);
     border-radius: 16px;
     padding: 1rem 1.25rem;
     position: relative;
     overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
 }
 
 .metric-card span {
     display: block;
     font-size: 0.85rem;
-    color: rgba(248, 250, 252, 0.7);
+    color: var(--text-muted);
 }
 
 .metric-card strong {
@@ -114,31 +181,117 @@ body {
 }
 
 .alert-pill {
-    background: #fee2e2;
-    color: #991b1b;
-    padding: 0.35rem 0.65rem;
-    border-radius: 999px;
-    font-size: 0.8rem;
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    background: var(--danger-bg);
+    color: var(--danger-text);
+    padding: 0.55rem 0.8rem;
+    border-radius: 12px;
+    font-size: 0.85rem;
     font-weight: 600;
+    border: 1px solid rgba(248, 113, 113, 0.18);
+    margin-bottom: 0.6rem;
 }
 
 .footer-note {
-    color: #64748b;
+    color: var(--text-soft);
     font-size: 0.85rem;
 }
 
-.logo-wrap {
+.sidebar-brand {
     display: flex;
-    gap: 0.75rem;
+    flex-direction: column;
     align-items: center;
+    text-align: center;
+    padding: 0.25rem 0 0.75rem 0;
 }
 
-.logo-wrap img {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
-    background: #0f172a;
-    padding: 4px;
+.sidebar-brand img {
+    width: min(78%, 180px);
+    max-width: 180px;
+    margin: 0 auto 0.5rem auto;
+    display: block;
+    filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.34));
+}
+
+.sidebar-brand-title {
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--text-main);
+}
+
+.sidebar-brand-copy {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.status-panel {
+    min-height: 20rem;
+}
+
+.empty-feed {
+    min-height: 360px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border-radius: 16px;
+    border: 1px dashed rgba(148, 163, 184, 0.24);
+    background: linear-gradient(180deg, rgba(13, 22, 38, 0.92), rgba(10, 18, 32, 0.96));
+    color: var(--text-muted);
+    padding: 1.5rem;
+}
+
+[data-testid="stImage"] img {
+    border-radius: 16px;
+}
+
+[data-testid="stMetric"] {
+    background: var(--bg-card-strong);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 0.85rem 1rem;
+}
+
+[data-testid="stMetricLabel"],
+[data-testid="stMetricValue"] {
+    color: var(--text-main);
+}
+
+[data-baseweb="radio"] label,
+[data-baseweb="checkbox"] label,
+.stSelectbox label,
+.stTextInput label,
+.stTextArea label,
+.stSlider label,
+.stFileUploader label,
+.stNumberInput label {
+    color: var(--text-main);
+}
+
+.stCaption, .stMarkdown p {
+    color: var(--text-muted);
+}
+
+.stTextInput input,
+.stTextArea textarea,
+.stNumberInput input {
+    background: rgba(9, 17, 31, 0.92);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+}
+
+.stButton button {
+    width: 100%;
+    background: linear-gradient(180deg, #16314e 0%, #10243b 100%);
+    color: var(--text-main);
+    border: 1px solid var(--border-strong);
+}
+
+.stButton button:hover {
+    border-color: rgba(76, 201, 240, 0.38);
+    color: #ffffff;
 }
 
 @media (max-width: 1200px) {
@@ -245,10 +398,17 @@ with st.container():
 
     with st.sidebar:
         logo = load_logo()
+        st.markdown("<div class='sidebar-brand'>", unsafe_allow_html=True)
         if logo:
-            st.image(logo, width=64)
-        st.title("SafeSight")
-        st.caption("Safety intelligence for industrial sites.")
+            st.image(logo, use_column_width=True)
+        st.markdown(
+            """
+            <div class="sidebar-brand-title">SafeSight</div>
+            <div class="sidebar-brand-copy">Safety intelligence for industrial sites.</div>
+            """,
+            unsafe_allow_html=True,
+        )
+        st.markdown("</div>", unsafe_allow_html=True)
 
         model_path = st.text_input("Model Path", "best.pt")
         confidence = st.slider("Detection confidence", 0.1, 0.9, 0.45, 0.05)
@@ -281,6 +441,7 @@ with st.container():
         if st.button("▶ START"):
             st.session_state.running = True
             st.session_state.alerts = []
+            st.session_state.frames_processed = 0
         if st.button("⏹ STOP"):
             st.session_state.running = False
 
@@ -421,7 +582,6 @@ with st.container():
                     cols[3].metric("FPS", f"{result.fps:.1f}")
                     cols[4].metric("Frames", st.session_state.frames_processed)
 
-                st.session_state.alerts.extend(result.alerts)
                 st.session_state.alerts = (
                     list(reversed(result.alerts)) + st.session_state.alerts
                 )[:10]
@@ -433,11 +593,22 @@ with st.container():
             st.session_state.running = False
             st.success("Monitoring stopped.")
     else:
-        video_placeholder.image(load_default_image(), use_column_width=True)
-        draw_status_alerts(
-            alert_box,
-            [a["detail"] for a in demo_alerts()][::-1][:10],
-        )
+        if source_type == "Demo feed":
+            video_placeholder.image(load_default_image(), use_column_width=True)
+            draw_status_alerts(
+                alert_box,
+                [a["detail"] for a in demo_alerts()][::-1][:10],
+            )
+        else:
+            video_placeholder.markdown(
+                """
+                <div class="empty-feed">
+                    Start monitoring to display the live safety stream for the selected source.
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+            draw_status_alerts(alert_box, [])
 
     st.write("")
     now = datetime.now().strftime("%b %d, %Y · %I:%M %p")
