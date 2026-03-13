@@ -21,4 +21,9 @@ Thumbs.db
 
 # Python Virtual env
 safesight_env/
+
+# Generated tracking artifacts
+data/
+evidence/
 voice_cache/
+*.mp3

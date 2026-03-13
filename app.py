@@ -11,8 +11,8 @@ from PIL import Image, ImageOps
 import streamlit as st
 from dotenv import load_dotenv
 
-from detector import SafeSightDetector
 from alerts import ZoneIntrusionAlerter
+from tracked_detector import TrackedSafeSightDetector
 
 # ─────────────────────────────────────────
 # Boot — load .env then build alerter once
@@ -291,9 +291,14 @@ def demo_timeline() -> np.ndarray:
     return np.array([3, 5, 4, 6, 2, 3, 1, 4, 3, 2, 4, 3])
 
 
-# ─────────────────────────────────────────
-# Session State
-# ─────────────────────────────────────────
+if "running" not in st.session_state:
+    st.session_state.running = False
+if "alerts" not in st.session_state:
+    st.session_state.alerts = []
+if "frames_processed" not in st.session_state:
+    st.session_state.frames_processed = 0
+if "session_epoch" not in st.session_state:
+    st.session_state.session_epoch = None
 
 for key, default in [
     ("running",            False),
@@ -314,15 +319,18 @@ for key, default in [
 # ─────────────────────────────────────────
 
 @st.cache_resource
-def load_detector(model_path: str, conf: float) -> SafeSightDetector:
-    """
-    Detector is cached so the model isn't reloaded on every Streamlit rerun.
-    Voice is always initialised here and toggled live via enable()/disable().
-    """
-    return SafeSightDetector(
-        model_path     = model_path,
-        conf_threshold = conf,
-        enable_voice   = True,   # always init voice; toggled live below
+def load_detector(
+    model_path: str,
+    conf: float,
+    source_type: str,
+    session_epoch: int,
+) -> TrackedSafeSightDetector:
+    return TrackedSafeSightDetector(
+        model_path=model_path,
+        conf_threshold=conf,
+        source_type=source_type,
+        session_epoch=session_epoch,
+        enable_voice=True,
     )
 
 
@@ -402,8 +410,16 @@ with st.sidebar:
     if voice_toggle != st.session_state.voice_enabled:
         st.session_state.voice_enabled = voice_toggle
         try:
-            active_detector = load_detector(model_path, confidence)
-            if active_detector.voice:
+            if st.session_state.session_epoch is not None:
+                active_detector = load_detector(
+                    model_path,
+                    confidence,
+                    source_type,
+                    st.session_state.session_epoch,
+                )
+            else:
+                active_detector = None
+            if active_detector and active_detector.voice:
                 if voice_toggle:
                     active_detector.voice.enable()
                 else:
@@ -430,6 +446,7 @@ with st.sidebar:
         st.session_state.running          = True
         st.session_state.alerts           = []
         st.session_state.frames_processed = 0
+        st.session_state.session_epoch    = int(time.time())
         load_detector.clear()
     if col2.button("⏹ STOP"):
         st.session_state.running = False
@@ -589,7 +606,12 @@ with st.container():
             st.error("Model file not found.")
             st.stop()
 
-        detector = load_detector(model_path, confidence)
+        detector = load_detector(
+            model_path,
+            confidence,
+            source_type,
+            st.session_state.session_epoch,
+        )
 
         # Apply live voice state + repeat interval to detector (no restart needed)
         if detector.voice:
