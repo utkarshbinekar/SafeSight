@@ -21,3 +21,4 @@ Thumbs.db
 
 # Python Virtual env
 safesight_env/
+voice_cache/

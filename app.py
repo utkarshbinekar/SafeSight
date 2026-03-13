@@ -9,8 +9,25 @@ import cv2
 import numpy as np
 from PIL import Image, ImageOps
 import streamlit as st
+from dotenv import load_dotenv
 
 from detector import SafeSightDetector
+from alerts import ZoneIntrusionAlerter
+
+# ─────────────────────────────────────────
+# Boot — load .env then build alerter once
+# ─────────────────────────────────────────
+
+load_dotenv()
+
+try:
+    alerter          = ZoneIntrusionAlerter.from_env()
+    _alerter_ready   = True
+    _alerter_missing = ""
+except EnvironmentError as _env_err:
+    alerter          = None
+    _alerter_ready   = False
+    _alerter_missing = str(_env_err)
 
 ASSETS_DIR      = Path(__file__).resolve().parent / "assets" / "images"
 DEFAULT_IMAGE   = ASSETS_DIR / "test_results.png"
@@ -164,7 +181,7 @@ body, .stApp {
     margin-bottom: 0.6rem;
 }
 
-/* Zone alert highlight pill */
+/* Zone alert — brighter red highlight */
 .zone-alert-pill {
     display: block;
     width: 100%;
@@ -189,7 +206,13 @@ body, .stApp {
     text-align: center;
     padding: 0.25rem 0 0.75rem 0;
 }
-.sidebar-brand img { width: min(78%,180px); max-width: 180px; margin: 0 auto 0.5rem; display: block; filter: drop-shadow(0 18px 34px rgba(0,0,0,0.34)); }
+.sidebar-brand img {
+    width: min(78%, 180px);
+    max-width: 180px;
+    margin: 0 auto 0.5rem;
+    display: block;
+    filter: drop-shadow(0 18px 34px rgba(0,0,0,0.34));
+}
 .sidebar-brand-title { font-size: 1.35rem; font-weight: 700; color: var(--text-main); }
 .sidebar-brand-copy  { color: var(--text-muted); font-size: 0.9rem; }
 
@@ -273,26 +296,33 @@ def demo_timeline() -> np.ndarray:
 # ─────────────────────────────────────────
 
 for key, default in [
-    ("running",          False),
-    ("alerts",           []),
-    ("frames_processed", 0),
-    ("voice_enabled",    True),     # ← tracked in session so toggle is instant
+    ("running",            False),
+    ("alerts",             []),
+    ("frames_processed",   0),
+    ("voice_enabled",      True),
+    ("alert_email_count",  0),
+    ("alert_last_sent",    None),
+    ("alert_last_error",   None),
+    ("alerts_enabled",     True),
 ]:
     if key not in st.session_state:
         st.session_state[key] = default
 
 
 # ─────────────────────────────────────────
-# Detector Loader
+# Detector Loader (cached)
 # ─────────────────────────────────────────
 
 @st.cache_resource
 def load_detector(model_path: str, conf: float) -> SafeSightDetector:
-    """Detector cached independently — voice toggled live, not via cache"""
+    """
+    Detector is cached so the model isn't reloaded on every Streamlit rerun.
+    Voice is always initialised here and toggled live via enable()/disable().
+    """
     return SafeSightDetector(
         model_path     = model_path,
         conf_threshold = conf,
-        enable_voice   = True,      # always init voice; toggled live below
+        enable_voice   = True,   # always init voice; toggled live below
     )
 
 
@@ -307,7 +337,7 @@ def draw_status_alerts(alert_box, alerts: list[str]) -> None:
             st.write("No active alerts.")
             return
         for alert in alerts[:10]:
-            # Zone intrusion alerts get a brighter red pill
+            # Zone intrusion alerts get the brighter red pill
             pill_class = "zone-alert-pill" if "ZONE" in alert.upper() else "alert-pill"
             st.markdown(
                 f"<span class='{pill_class}'>{alert}</span>",
@@ -357,22 +387,20 @@ with st.sidebar:
             "100,200\n500,200\n500,450\n100,450",
         )
 
-    # ── Voice Alert Settings ─────────────────────────────────────────────────
+    # ── Zone Voice Alert ─────────────────────────────────────────────────────
     st.divider()
     st.markdown("#### 🔊 Zone Voice Alert")
     st.caption("Voice speaks only when a worker enters the restricted zone.")
 
-    # ── Instant toggle — updates session state immediately ───────────────────
     voice_toggle = st.toggle(
         "Enable zone voice alert",
         value = st.session_state.voice_enabled,
         key   = "voice_toggle_widget",
     )
 
-    # Apply toggle instantly to running detector (no restart needed)
+    # Apply toggle instantly to the cached detector — no restart needed
     if voice_toggle != st.session_state.voice_enabled:
         st.session_state.voice_enabled = voice_toggle
-        # If detector is already loaded, toggle it live right now
         try:
             active_detector = load_detector(model_path, confidence)
             if active_detector.voice:
@@ -380,10 +408,9 @@ with st.sidebar:
                     active_detector.voice.enable()
                 else:
                     active_detector.voice.disable()
-        except:
+        except Exception:
             pass
 
-    # Repeat interval slider — only shown when voice is on
     zone_repeat_interval = 10
     if voice_toggle:
         zone_repeat_interval = st.slider(
@@ -406,6 +433,63 @@ with st.sidebar:
         load_detector.clear()
     if col2.button("⏹ STOP"):
         st.session_state.running = False
+
+    # ── Email Alert Status ───────────────────────────────────────────────────
+    st.divider()
+    st.markdown("#### 📬 Email Alert Status")
+
+    st.session_state.alerts_enabled = st.checkbox(
+        "Enable email alerts",
+        value=st.session_state.alerts_enabled,
+        help="Uncheck to pause zone intrusion emails without resetting count or cooldown.",
+    )
+
+    if not _alerter_ready:
+        st.warning(f"Alerts disabled: {_alerter_missing}", icon="⚙️")
+    else:
+        total         = st.session_state.alert_email_count
+        last          = st.session_state.alert_last_sent
+        err           = st.session_state.alert_last_error
+        cooldown_left = alerter.cooldown_remaining if st.session_state.running else 0.0
+
+        if not st.session_state.alerts_enabled:
+            st.caption("⏸ Alerts are paused.")
+        elif err:
+            st.error(f"**Send failed:** {err}", icon="🚨")
+        elif total == 0:
+            st.info("No alerts sent yet.", icon="📭")
+        else:
+            st.success(f"Last sent at **{last}**", icon="✅")
+
+        col_a, col_b = st.columns(2)
+        col_a.metric("Emails sent", total)
+        col_b.metric("Cooldown", f"{cooldown_left:.0f}s" if cooldown_left > 0 else "Ready ✓")
+
+        btn1, btn2 = st.columns(2)
+        with btn1:
+            if st.button("🔄 Reset cooldown"):
+                alerter.reset_cooldown()
+                st.toast("Cooldown cleared — next intrusion sends immediately.")
+        with btn2:
+            if st.button("🧪 Send test"):
+                try:
+                    alerter.reset_cooldown()
+
+                    class _FakeResult:
+                        zone_intrusion_count = 1
+
+                    sent = alerter.notify_if_needed(_FakeResult())
+                    if sent:
+                        st.session_state.alert_email_count += 1
+                        st.session_state.alert_last_sent   = time.strftime("%H:%M:%S")
+                        st.session_state.alert_last_error  = None
+                        st.toast("✅ Test email sent!")
+                    else:
+                        st.toast("⚠️ Returned False — check .env credentials.")
+                except Exception as exc:
+                    st.session_state.alert_last_error = str(exc)
+                    st.toast(f"❌ {exc}")
+    # ────────────────────────────────────────────────────────────────────────
 
     st.divider()
     st.caption("Last model refresh: 5 minutes ago")
@@ -471,7 +555,7 @@ with st.container():
         st.subheader("🔊 Zone Voice Status")
         voice_status_box = st.empty()
 
-        # Initial state
+        # Initial status display
         if st.session_state.voice_enabled:
             voice_status_box.markdown(
                 "<span class='voice-pill-on'>🔊 Ready — monitoring zone</span>",
@@ -507,7 +591,7 @@ with st.container():
 
         detector = load_detector(model_path, confidence)
 
-        # Apply live voice state + repeat interval to detector
+        # Apply live voice state + repeat interval to detector (no restart needed)
         if detector.voice:
             detector.voice_enabled = st.session_state.voice_enabled
             detector.voice.set_repeat_interval(zone_repeat_interval)
@@ -516,7 +600,7 @@ with st.container():
             else:
                 detector.voice.disable()
 
-        # Apply zone
+        # Apply restricted zone polygon
         if use_manual_zone:
             try:
                 pts = []
@@ -525,11 +609,11 @@ with st.container():
                     pts.append((x, y))
                 detector.set_zone(pts)
             except Exception:
-                st.warning("Invalid zone input.")
+                st.warning("Invalid zone input — check format (x,y per line).")
         else:
             detector.zone_polygon = None
 
-        # Open video source
+        # Open the selected video source
         if source_type == "Upload video":
             if uploaded_file is None:
                 st.warning("Upload a video first.")
@@ -545,6 +629,7 @@ with st.container():
             cap = None
 
         if cap is None:
+            # Demo feed — show static image
             video_placeholder.image(load_default_image(), use_column_width=True)
             alert_box.warning("Demo feed active. Start a real source for live detection.")
         else:
@@ -559,6 +644,18 @@ with st.container():
 
                 result = detector.process_frame(frame)
                 st.session_state.frames_processed += 1
+
+                # ── Zone intrusion email ───────────────────────────────────
+                if _alerter_ready and st.session_state.alerts_enabled:
+                    try:
+                        sent = alerter.notify_if_needed(result)
+                        if sent:
+                            st.session_state.alert_email_count += 1
+                            st.session_state.alert_last_sent   = time.strftime("%H:%M:%S")
+                            st.session_state.alert_last_error  = None
+                    except Exception as exc:
+                        st.session_state.alert_last_error = str(exc)
+                # ──────────────────────────────────────────────────────────
 
                 rgb = cv2.cvtColor(result.frame, cv2.COLOR_BGR2RGB)
                 video_placeholder.image(rgb, channels="RGB", use_column_width=True)
@@ -577,7 +674,7 @@ with st.container():
                 )[:10]
                 draw_status_alerts(alert_box, st.session_state.alerts)
 
-                # ── Voice status panel ────────────────────────────────────────
+                # ── Voice status panel ────────────────────────────────────
                 if st.session_state.voice_enabled and detector.voice:
                     if detector.voice.speaking:
                         voice_status_box.markdown(
@@ -585,9 +682,8 @@ with st.container():
                             unsafe_allow_html=True,
                         )
                     elif result.zone_intrusion_count > 0:
-                        # Someone is in zone — show countdown to next alert
-                        elapsed  = time.time() - detector.voice.last_spoken
-                        wait     = max(0, int(zone_repeat_interval - elapsed))
+                        elapsed = time.time() - detector.voice.last_spoken
+                        wait    = max(0, int(zone_repeat_interval - elapsed))
                         voice_status_box.markdown(
                             f"<span class='voice-pill-on'>⚠️ Zone occupied · next alert in {wait}s</span>",
                             unsafe_allow_html=True,
