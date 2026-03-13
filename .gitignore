@@ -1,0 +1,21 @@
+# Model weights
+*.pt
+*.pth
+*.onnx
+
+# Dataset
+datasets/
+runs/
+
+# Temp files
+/tmp/
+_pycache_/
+*.pyc
+.env
+
+# Streamlit cache
+.streamlit/
+
+# OS junk
+.DS_Store
+Thumbs.db
