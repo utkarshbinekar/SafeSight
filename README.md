@@ -1,4 +1,4 @@
-# SafeSight – Automated PPE and Zone Auditor 🚧🦺
+# SafeSight – Automated PPE and Zone Auditor 
 
 ## WIET Hackverse 2.0
 
@@ -133,7 +133,7 @@ Make sure **Python 3.10.11** is installed on your system.
 ### Create Virtual Environment
 
 ```bash
-py -3.10.11 -m venv safesight_env
+py -3.10 -m venv safesight_env
 ```
 
 ### Activate Environment
@@ -166,7 +166,7 @@ pip install -r requirements.txt
 
 ---
 
-## 🚀 Running the Application
+## Running the Application
 
 Start the Streamlit interface:
 
@@ -184,7 +184,7 @@ Upload an image or video to detect PPE compliance and safety violations.
 
 ---
 
-## 🧪 Running Detection from Script
+## Running Detection from Script
 
 You can also run the detector directly:
 
@@ -196,7 +196,7 @@ This will load the trained **YOLOv8 model (`best.pt`)** and perform inference.
 
 ---
 
-## 📓 Model Training
+## Model Training
 
 Training was performed using the notebook:
 
@@ -226,7 +226,7 @@ Training configuration:
 
 ---
 
-## 🎯 Use Cases
+## Use Cases
 
 - Construction site monitoring
 - PPE compliance checking
@@ -235,7 +235,7 @@ Training configuration:
 
 ---
 
-## 👨‍💻 Team Code Crusaders
+## Team Code Crusaders
 
 Developed for **WIET Hackverse 2.0 AI/ML Hackathon**
 
