@@ -83,7 +83,7 @@ Classes detected: **10**
 
 ### Dashboard showing detection
 
-![Dashboard Demo](assets/images/dashboar_demo.png)
+![Dashboard Demo](assets/images/dashboard_demo.png)
 
 ---
 

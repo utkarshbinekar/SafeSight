@@ -12,22 +12,24 @@ import streamlit as st
 
 from detector import SafeSightDetector
 
-APP_TITLE = "SafeSight | Industrial Safety Dashboard"
-ASSETS_DIR = Path(__file__).resolve().parent / "assets" / "images"
-DEFAULT_IMAGE = ASSETS_DIR / "test_results.png"
-LOGO_IMAGE = ASSETS_DIR / "logo.svg"
+ASSETS_DIR      = Path(__file__).resolve().parent / "assets" / "images"
+DEFAULT_IMAGE   = ASSETS_DIR / "test_results.png"
+LOGO_IMAGE      = ASSETS_DIR / "logo.svg"
 PAGE_ICON_IMAGE = ASSETS_DIR / "page_icon.png"
 
+
+# ─────────────────────────────────────────
+# Page Icon
+# ─────────────────────────────────────────
 
 def load_page_icon() -> Image.Image | str:
     if not PAGE_ICON_IMAGE.exists():
         return "🛡️"
-
-    icon = Image.open(PAGE_ICON_IMAGE).convert("RGBA")
+    icon      = Image.open(PAGE_ICON_IMAGE).convert("RGBA")
     contained = ImageOps.contain(icon, (192, 192), method=Image.Resampling.LANCZOS)
-    canvas = Image.new("RGBA", (256, 256), (11, 18, 32, 255))
-    offset = (
-        (canvas.width - contained.width) // 2,
+    canvas    = Image.new("RGBA", (256, 256), (11, 18, 32, 255))
+    offset    = (
+        (canvas.width  - contained.width)  // 2,
         (canvas.height - contained.height) // 2,
     )
     canvas.paste(contained, offset, contained)
@@ -41,72 +43,41 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-st.markdown(
-    """
+st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 :root {
     --bg-main: #08111f;
-    --bg-shell: #0c1628;
-    --bg-card: rgba(13, 22, 38, 0.92);
+    --bg-card: rgba(13,22,38,0.92);
     --bg-card-strong: #0f1b31;
-    --bg-card-soft: #12233d;
-    --border: rgba(148, 163, 184, 0.14);
-    --border-strong: rgba(125, 211, 252, 0.24);
+    --border: rgba(148,163,184,0.14);
+    --border-strong: rgba(125,211,252,0.24);
     --text-main: #e5eefc;
     --text-muted: #93a4bd;
     --text-soft: #6f829d;
-    --accent: #4cc9f0;
-    --accent-soft: rgba(76, 201, 240, 0.12);
-    --danger-bg: rgba(127, 29, 29, 0.32);
+    --danger-bg: rgba(127,29,29,0.32);
     --danger-text: #fecaca;
 }
 
-html, body, [class*="css"]  {
-    font-family: 'Space Grotesk', sans-serif;
-    color: var(--text-main);
-}
+html, body, [class*="css"] { font-family: 'Space Grotesk', sans-serif; color: var(--text-main); }
 
-body {
+body, .stApp {
     background:
-        radial-gradient(900px 520px at 12% 10%, rgba(31, 93, 155, 0.28) 0%, rgba(8, 17, 31, 0) 60%),
-        radial-gradient(760px 460px at 88% 2%, rgba(21, 128, 61, 0.16) 0%, rgba(8, 17, 31, 0) 58%),
+        radial-gradient(900px 520px at 12% 10%, rgba(31,93,155,0.28) 0%, rgba(8,17,31,0) 60%),
+        radial-gradient(760px 460px at 88% 2%,  rgba(21,128,61,0.16) 0%, rgba(8,17,31,0) 58%),
         linear-gradient(180deg, #050a14 0%, var(--bg-main) 55%, #050a14 100%);
 }
 
-.stApp {
-    background:
-        radial-gradient(900px 520px at 12% 10%, rgba(31, 93, 155, 0.28) 0%, rgba(8, 17, 31, 0) 60%),
-        radial-gradient(760px 460px at 88% 2%, rgba(21, 128, 61, 0.16) 0%, rgba(8, 17, 31, 0) 58%),
-        linear-gradient(180deg, #050a14 0%, var(--bg-main) 55%, #050a14 100%);
-}
-
-[data-testid="stAppViewContainer"] > .main {
-    background: transparent;
-}
-
+[data-testid="stAppViewContainer"] > .main { background: transparent; }
 [data-testid="stSidebar"] {
-    background:
-        linear-gradient(180deg, rgba(5, 10, 20, 0.98) 0%, rgba(12, 22, 40, 0.96) 100%);
+    background: linear-gradient(180deg, rgba(5,10,20,0.98) 0%, rgba(12,22,40,0.96) 100%);
     border-right: 1px solid var(--border);
 }
+[data-testid="stSidebar"] * { color: var(--text-main); }
 
-[data-testid="stSidebar"] * {
-    color: var(--text-main);
-}
-
-.block-container {
-    max-width: 100%;
-    padding-top: 1rem;
-    padding-left: 1.5rem;
-    padding-right: 1.5rem;
-    padding-bottom: 2rem;
-}
-
-.app-shell {
-    padding: 0.5rem 0 2rem 0;
-}
+.block-container { max-width: 100%; padding: 1rem 1.5rem 2rem 1.5rem; }
+.app-shell { padding: 0.5rem 0 2rem 0; }
 
 .title-bar {
     display: flex;
@@ -115,70 +86,69 @@ body {
     gap: 1rem;
     padding: 1.25rem 1.5rem;
     border-radius: 20px;
-    background:
-        linear-gradient(120deg, rgba(11, 18, 32, 0.98) 0%, rgba(17, 34, 58, 0.96) 58%, rgba(10, 18, 33, 0.98) 100%);
-    color: var(--text-main);
-    box-shadow: 0 20px 54px rgba(0, 0, 0, 0.32);
+    background: linear-gradient(120deg, rgba(11,18,32,0.98) 0%, rgba(17,34,58,0.96) 58%, rgba(10,18,33,0.98) 100%);
+    box-shadow: 0 20px 54px rgba(0,0,0,0.32);
     border: 1px solid var(--border-strong);
 }
-
-.title-bar h1 {
-    font-size: 1.8rem;
-    margin: 0;
-}
+.title-bar h1 { font-size: 1.8rem; margin: 0; }
 
 .title-pill {
-    background: rgba(76, 201, 240, 0.14);
+    background: rgba(76,201,240,0.14);
     padding: 0.35rem 0.75rem;
     border-radius: 999px;
     font-size: 0.85rem;
-    letter-spacing: 0.03em;
     color: #d9f6ff;
-    border: 1px solid rgba(76, 201, 240, 0.24);
+    border: 1px solid rgba(76,201,240,0.24);
 }
 
-.card {
-    background: var(--bg-card);
-    border-radius: 18px;
-    padding: 1.25rem;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
+.voice-pill-on {
+    display: inline-block;
+    background: rgba(34,197,94,0.15);
+    color: #86efac;
+    border: 1px solid rgba(34,197,94,0.3);
+    border-radius: 999px;
+    padding: 0.28rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+.voice-pill-off {
+    display: inline-block;
+    background: rgba(148,163,184,0.1);
+    color: var(--text-muted);
     border: 1px solid var(--border);
-    backdrop-filter: blur(18px);
-    min-height: 100%;
+    border-radius: 999px;
+    padding: 0.28rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
 }
-
-.card h3 {
-    margin-top: 0;
-    color: var(--text-main);
+.voice-speaking {
+    display: inline-block;
+    background: rgba(251,191,36,0.15);
+    color: #fde68a;
+    border: 1px solid rgba(251,191,36,0.3);
+    border-radius: 999px;
+    padding: 0.28rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    animation: pulse 1s ease-in-out infinite;
 }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.55} }
 
 .metric-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0,1fr));
     gap: 1rem;
 }
-
 .metric-card {
-    background:
-        linear-gradient(180deg, rgba(15, 27, 49, 0.98) 0%, rgba(9, 17, 31, 0.98) 100%);
+    background: linear-gradient(180deg, rgba(15,27,49,0.98) 0%, rgba(9,17,31,0.98) 100%);
     color: var(--text-main);
     border-radius: 16px;
     padding: 1rem 1.25rem;
-    position: relative;
-    overflow: hidden;
     border: 1px solid var(--border);
-    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.22);
 }
-
-.metric-card span {
-    display: block;
-    font-size: 0.85rem;
-    color: var(--text-muted);
-}
-
-.metric-card strong {
-    font-size: 1.7rem;
-}
+.metric-card span   { display: block; font-size: 0.85rem; color: var(--text-muted); }
+.metric-card strong { font-size: 1.7rem; }
 
 .alert-pill {
     display: block;
@@ -190,14 +160,27 @@ body {
     border-radius: 12px;
     font-size: 0.85rem;
     font-weight: 600;
-    border: 1px solid rgba(248, 113, 113, 0.18);
+    border: 1px solid rgba(248,113,113,0.18);
     margin-bottom: 0.6rem;
 }
 
-.footer-note {
-    color: var(--text-soft);
-    font-size: 0.85rem;
+/* Zone alert highlight pill */
+.zone-alert-pill {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    background: rgba(239,68,68,0.2);
+    color: #fca5a5;
+    padding: 0.6rem 0.9rem;
+    border-radius: 12px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    border: 1px solid rgba(239,68,68,0.4);
+    margin-bottom: 0.6rem;
+    letter-spacing: 0.02em;
 }
+
+.footer-note { color: var(--text-soft); font-size: 0.85rem; }
 
 .sidebar-brand {
     display: flex;
@@ -206,29 +189,9 @@ body {
     text-align: center;
     padding: 0.25rem 0 0.75rem 0;
 }
-
-.sidebar-brand img {
-    width: min(78%, 180px);
-    max-width: 180px;
-    margin: 0 auto 0.5rem auto;
-    display: block;
-    filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.34));
-}
-
-.sidebar-brand-title {
-    font-size: 1.35rem;
-    font-weight: 700;
-    color: var(--text-main);
-}
-
-.sidebar-brand-copy {
-    color: var(--text-muted);
-    font-size: 0.9rem;
-}
-
-.status-panel {
-    min-height: 20rem;
-}
+.sidebar-brand img { width: min(78%,180px); max-width: 180px; margin: 0 auto 0.5rem; display: block; filter: drop-shadow(0 18px 34px rgba(0,0,0,0.34)); }
+.sidebar-brand-title { font-size: 1.35rem; font-weight: 700; color: var(--text-main); }
+.sidebar-brand-copy  { color: var(--text-muted); font-size: 0.9rem; }
 
 .empty-feed {
     min-height: 360px;
@@ -237,47 +200,27 @@ body {
     justify-content: center;
     text-align: center;
     border-radius: 16px;
-    border: 1px dashed rgba(148, 163, 184, 0.24);
-    background: linear-gradient(180deg, rgba(13, 22, 38, 0.92), rgba(10, 18, 32, 0.96));
+    border: 1px dashed rgba(148,163,184,0.24);
+    background: linear-gradient(180deg, rgba(13,22,38,0.92), rgba(10,18,32,0.96));
     color: var(--text-muted);
     padding: 1.5rem;
 }
 
-[data-testid="stImage"] img {
-    border-radius: 16px;
-}
-
-[data-testid="stMetric"] {
-    background: var(--bg-card-strong);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 0.85rem 1rem;
-}
-
+[data-testid="stImage"] img   { border-radius: 16px; }
+[data-testid="stMetric"]      { background: var(--bg-card-strong); border: 1px solid var(--border); border-radius: 14px; padding: 0.85rem 1rem; }
 [data-testid="stMetricLabel"],
-[data-testid="stMetricValue"] {
-    color: var(--text-main);
-}
+[data-testid="stMetricValue"] { color: var(--text-main); }
 
 [data-baseweb="radio"] label,
 [data-baseweb="checkbox"] label,
-.stSelectbox label,
-.stTextInput label,
-.stTextArea label,
-.stSlider label,
-.stFileUploader label,
-.stNumberInput label {
-    color: var(--text-main);
-}
+.stSelectbox label, .stTextInput label,
+.stTextArea label, .stSlider label,
+.stFileUploader label, .stNumberInput label { color: var(--text-main); }
 
-.stCaption, .stMarkdown p {
-    color: var(--text-muted);
-}
+.stCaption, .stMarkdown p { color: var(--text-muted); }
 
-.stTextInput input,
-.stTextArea textarea,
-.stNumberInput input {
-    background: rgba(9, 17, 31, 0.92);
+.stTextInput input, .stTextArea textarea, .stNumberInput input {
+    background: rgba(9,17,31,0.92);
     color: var(--text-main);
     border: 1px solid var(--border);
 }
@@ -288,22 +231,16 @@ body {
     color: var(--text-main);
     border: 1px solid var(--border-strong);
 }
+.stButton button:hover { border-color: rgba(76,201,240,0.38); color: #ffffff; }
 
-.stButton button:hover {
-    border-color: rgba(76, 201, 240, 0.38);
-    color: #ffffff;
-}
-
-@media (max-width: 1200px) {
-  .metric-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
+@media (max-width: 1200px) { .metric-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 </style>
-""",
-    unsafe_allow_html=True,
-)
+""", unsafe_allow_html=True)
 
+
+# ─────────────────────────────────────────
+# Helpers
+# ─────────────────────────────────────────
 
 def load_default_image() -> Image.Image:
     if DEFAULT_IMAGE.exists():
@@ -312,37 +249,18 @@ def load_default_image() -> Image.Image:
 
 
 def load_logo() -> str | None:
-    if LOGO_IMAGE.exists():
-        return str(LOGO_IMAGE)
-    return None
+    return str(LOGO_IMAGE) if LOGO_IMAGE.exists() else None
 
 
-def demo_metrics() -> dict[str, int]:
-    return {
-        "Active Workers": 18,
-        "PPE Compliant": 14,
-        "PPE Violations": 3,
-        "Zone Intrusions": 1,
-    }
+def demo_metrics() -> dict:
+    return {"Active Workers": 18, "PPE Compliant": 14, "PPE Violations": 3, "Zone Intrusions": 1}
 
 
-def demo_alerts() -> list[dict[str, str]]:
+def demo_alerts() -> list:
     return [
-        {
-            "time": "10:43 AM",
-            "type": "PPE",
-            "detail": "Worker without helmet near Scaffold A.",
-        },
-        {
-            "time": "10:39 AM",
-            "type": "Zone",
-            "detail": "Unauthorized entry in Hazard Zone 2.",
-        },
-        {
-            "time": "10:32 AM",
-            "type": "PPE",
-            "detail": "No safety vest detected at Loading Bay.",
-        },
+        {"detail": "Worker without helmet near Scaffold A."},
+        {"detail": "Unauthorized entry in Hazard Zone 2."},
+        {"detail": "No safety vest detected at Loading Bay."},
     ]
 
 
@@ -350,129 +268,186 @@ def demo_timeline() -> np.ndarray:
     return np.array([3, 5, 4, 6, 2, 3, 1, 4, 3, 2, 4, 3])
 
 
-if "running" not in st.session_state:
-    st.session_state.running = False
-if "alerts" not in st.session_state:
-    st.session_state.alerts = []
-if "frames_processed" not in st.session_state:
-    st.session_state.frames_processed = 0
+# ─────────────────────────────────────────
+# Session State
+# ─────────────────────────────────────────
 
+for key, default in [
+    ("running",          False),
+    ("alerts",           []),
+    ("frames_processed", 0),
+    ("voice_enabled",    True),     # ← tracked in session so toggle is instant
+]:
+    if key not in st.session_state:
+        st.session_state[key] = default
+
+
+# ─────────────────────────────────────────
+# Detector Loader
+# ─────────────────────────────────────────
 
 @st.cache_resource
 def load_detector(model_path: str, conf: float) -> SafeSightDetector:
-    return SafeSightDetector(model_path=model_path, conf_threshold=conf)
+    """Detector cached independently — voice toggled live, not via cache"""
+    return SafeSightDetector(
+        model_path     = model_path,
+        conf_threshold = conf,
+        enable_voice   = True,      # always init voice; toggled live below
+    )
 
 
-def draw_status_alerts(
-    alert_box: st.delta_generator.DeltaGenerator, alerts: list[str]
-) -> None:
+# ─────────────────────────────────────────
+# Alert Renderer
+# ─────────────────────────────────────────
+
+def draw_status_alerts(alert_box, alerts: list[str]) -> None:
     alert_box.empty()
     with alert_box.container():
         if not alerts:
             st.write("No active alerts.")
             return
         for alert in alerts[:10]:
+            # Zone intrusion alerts get a brighter red pill
+            pill_class = "zone-alert-pill" if "ZONE" in alert.upper() else "alert-pill"
             st.markdown(
-                f"<span class='alert-pill'>{alert}</span>",
+                f"<span class='{pill_class}'>{alert}</span>",
                 unsafe_allow_html=True,
             )
 
 
+# ─────────────────────────────────────────
+# Sidebar
+# ─────────────────────────────────────────
+
+with st.sidebar:
+    logo = load_logo()
+    st.markdown("<div class='sidebar-brand'>", unsafe_allow_html=True)
+    if logo:
+        st.image(logo, use_column_width=True)
+    st.markdown("""
+        <div class="sidebar-brand-title">SafeSight</div>
+        <div class="sidebar-brand-copy">Safety intelligence for industrial sites.</div>
+    """, unsafe_allow_html=True)
+    st.markdown("</div>", unsafe_allow_html=True)
+
+    model_path = st.text_input("Model Path", "best.pt")
+    confidence = st.slider("Detection confidence", 0.1, 0.9, 0.45, 0.05)
+
+    st.divider()
+
+    source_type   = st.radio("Video Source", ["Demo feed", "Upload video", "Webcam", "RTSP"], index=0)
+    uploaded_file = None
+    webcam_index  = 0
+    rtsp_url      = ""
+
+    if source_type == "Upload video":
+        uploaded_file = st.file_uploader("Upload Video", type=["mp4", "avi", "mov"])
+    elif source_type == "Webcam":
+        webcam_index = st.number_input("Camera Index", 0, 5, 0)
+    elif source_type == "RTSP":
+        rtsp_url = st.text_input("RTSP URL")
+
+    st.divider()
+
+    use_manual_zone = st.checkbox("Manual Restricted Zone")
+    zone_input = ""
+    if use_manual_zone:
+        zone_input = st.text_area(
+            "Zone Points (x,y per line)",
+            "100,200\n500,200\n500,450\n100,450",
+        )
+
+    # ── Voice Alert Settings ─────────────────────────────────────────────────
+    st.divider()
+    st.markdown("#### 🔊 Zone Voice Alert")
+    st.caption("Voice speaks only when a worker enters the restricted zone.")
+
+    # ── Instant toggle — updates session state immediately ───────────────────
+    voice_toggle = st.toggle(
+        "Enable zone voice alert",
+        value = st.session_state.voice_enabled,
+        key   = "voice_toggle_widget",
+    )
+
+    # Apply toggle instantly to running detector (no restart needed)
+    if voice_toggle != st.session_state.voice_enabled:
+        st.session_state.voice_enabled = voice_toggle
+        # If detector is already loaded, toggle it live right now
+        try:
+            active_detector = load_detector(model_path, confidence)
+            if active_detector.voice:
+                if voice_toggle:
+                    active_detector.voice.enable()
+                else:
+                    active_detector.voice.disable()
+        except:
+            pass
+
+    # Repeat interval slider — only shown when voice is on
+    zone_repeat_interval = 10
+    if voice_toggle:
+        zone_repeat_interval = st.slider(
+            "Repeat alert every X seconds",
+            min_value = 3,
+            max_value = 60,
+            value     = 10,
+            step      = 1,
+            help      = "How often the zone alert repeats while someone is still in the zone",
+        )
+        st.caption(f"⏱️ Alert will repeat every **{zone_repeat_interval}s** while zone is occupied.")
+
+    st.divider()
+
+    col1, col2 = st.columns(2)
+    if col1.button("▶ START"):
+        st.session_state.running          = True
+        st.session_state.alerts           = []
+        st.session_state.frames_processed = 0
+        load_detector.clear()
+    if col2.button("⏹ STOP"):
+        st.session_state.running = False
+
+    st.divider()
+    st.caption("Last model refresh: 5 minutes ago")
+
+
+# ─────────────────────────────────────────
+# Page Shell
+# ─────────────────────────────────────────
+
 with st.container():
     st.markdown("<div class='app-shell'>", unsafe_allow_html=True)
 
-    st.markdown(
-        """
+    voice_pill_html = (
+        "<span class='voice-pill-on'>🔊 Zone Alert ON</span>"
+        if st.session_state.voice_enabled
+        else "<span class='voice-pill-off'>🔇 Zone Alert OFF</span>"
+    )
+
+    st.markdown(f"""
         <div class="title-bar">
             <div>
                 <h1>SafeSight Safety Command Center</h1>
                 <div>Real-time PPE compliance and restricted-zone monitoring</div>
             </div>
-            <div class="title-pill">LIVE MONITORING</div>
+            <div style="display:flex;gap:0.6rem;align-items:center;">
+                {voice_pill_html}
+                <div class="title-pill">LIVE MONITORING</div>
+            </div>
         </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    """, unsafe_allow_html=True)
 
     st.write("")
 
-    with st.sidebar:
-        logo = load_logo()
-        st.markdown("<div class='sidebar-brand'>", unsafe_allow_html=True)
-        if logo:
-            st.image(logo, use_column_width=True)
-        st.markdown(
-            """
-            <div class="sidebar-brand-title">SafeSight</div>
-            <div class="sidebar-brand-copy">Safety intelligence for industrial sites.</div>
-            """,
-            unsafe_allow_html=True,
-        )
-        st.markdown("</div>", unsafe_allow_html=True)
-
-        model_path = st.text_input("Model Path", "best.pt")
-        confidence = st.slider("Detection confidence", 0.1, 0.9, 0.45, 0.05)
-
-        st.divider()
-        source_type = st.radio(
-            "Video Source", ["Demo feed", "Upload video", "Webcam", "RTSP"], index=0
-        )
-        uploaded_file = None
-        webcam_index = 0
-        rtsp_url = ""
-
-        if source_type == "Upload video":
-            uploaded_file = st.file_uploader("Upload Video", type=["mp4", "avi", "mov"])
-        elif source_type == "Webcam":
-            webcam_index = st.number_input("Camera Index", 0, 5, 0)
-        elif source_type == "RTSP":
-            rtsp_url = st.text_input("RTSP URL")
-
-        st.divider()
-        use_manual_zone = st.checkbox("Manual Restricted Zone")
-        zone_input = ""
-        if use_manual_zone:
-            zone_input = st.text_area(
-                "Zone Points (x,y per line)",
-                "100,200\n500,200\n500,450\n100,450",
-            )
-
-        st.divider()
-        if st.button("▶ START"):
-            st.session_state.running = True
-            st.session_state.alerts = []
-            st.session_state.frames_processed = 0
-        if st.button("⏹ STOP"):
-            st.session_state.running = False
-
-        st.divider()
-        st.caption("Last model refresh: 5 minutes ago")
-
     metrics = demo_metrics()
-
-    st.markdown(
-        f"""
+    st.markdown(f"""
         <div class="metric-grid">
-            <div class="metric-card">
-                <span>Active Workers</span>
-                <strong>{metrics['Active Workers']}</strong>
-            </div>
-            <div class="metric-card">
-                <span>PPE Compliant</span>
-                <strong>{metrics['PPE Compliant']}</strong>
-            </div>
-            <div class="metric-card">
-                <span>PPE Violations</span>
-                <strong>{metrics['PPE Violations']}</strong>
-            </div>
-            <div class="metric-card">
-                <span>Zone Intrusions</span>
-                <strong>{metrics['Zone Intrusions']}</strong>
-            </div>
+            <div class="metric-card"><span>Active Workers</span><strong>{metrics['Active Workers']}</strong></div>
+            <div class="metric-card"><span>PPE Compliant</span><strong>{metrics['PPE Compliant']}</strong></div>
+            <div class="metric-card"><span>PPE Violations</span><strong>{metrics['PPE Violations']}</strong></div>
+            <div class="metric-card"><span>Zone Intrusions</span><strong>{metrics['Zone Intrusions']}</strong></div>
         </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    """, unsafe_allow_html=True)
 
     st.write("")
 
@@ -481,12 +456,9 @@ with st.container():
     with left:
         st.subheader("Live Safety Feed")
         st.caption(f"Source: {source_type} · Confidence ≥ {confidence:.2f}")
-
         video_placeholder = st.empty()
-        metrics_row = st.empty()
-
+        metrics_row       = st.empty()
         st.write("")
-
         st.subheader("Violation Timeline (Last 12 Intervals)")
         st.line_chart(demo_timeline())
         st.caption("Trend of detected PPE and zone violations over time.")
@@ -496,26 +468,55 @@ with st.container():
         alert_box = st.empty()
 
         st.write("")
+        st.subheader("🔊 Zone Voice Status")
+        voice_status_box = st.empty()
 
+        # Initial state
+        if st.session_state.voice_enabled:
+            voice_status_box.markdown(
+                "<span class='voice-pill-on'>🔊 Ready — monitoring zone</span>",
+                unsafe_allow_html=True,
+            )
+        else:
+            voice_status_box.markdown(
+                "<span class='voice-pill-off'>🔇 Zone voice disabled</span>",
+                unsafe_allow_html=True,
+            )
+
+        st.write("")
         st.subheader("Zone Monitor")
         st.write("Zone 1: Scaffold Area — ✅ Clear")
         st.write("Zone 2: Heavy Machinery — ⚠️ Intrusion detected")
         st.write("Zone 3: Electrical Room — ✅ Clear")
 
         st.write("")
-
         st.subheader("PPE Compliance Breakdown")
-        compliance = np.array([78, 12, 6, 4])
-        st.bar_chart(compliance, height=220)
+        st.bar_chart(np.array([78, 12, 6, 4]), height=220)
         st.caption("Helmet, Vest, Mask, Gloves (percentage).")
 
+
+    # ─────────────────────────────────────────
+    # Live Detection Loop
+    # ─────────────────────────────────────────
+
     if st.session_state.running:
+
         if not Path(model_path).exists():
             st.error("Model file not found.")
             st.stop()
 
         detector = load_detector(model_path, confidence)
 
+        # Apply live voice state + repeat interval to detector
+        if detector.voice:
+            detector.voice_enabled = st.session_state.voice_enabled
+            detector.voice.set_repeat_interval(zone_repeat_interval)
+            if st.session_state.voice_enabled:
+                detector.voice.enable()
+            else:
+                detector.voice.disable()
+
+        # Apply zone
         if use_manual_zone:
             try:
                 pts = []
@@ -528,14 +529,14 @@ with st.container():
         else:
             detector.zone_polygon = None
 
+        # Open video source
         if source_type == "Upload video":
             if uploaded_file is None:
                 st.warning("Upload a video first.")
                 st.stop()
-            tmp_file = tempfile.NamedTemporaryFile(delete=False)
-            tmp_file.write(uploaded_file.getbuffer())
-            tmp_path = tmp_file.name
-            cap = cv2.VideoCapture(tmp_path)
+            tmp = tempfile.NamedTemporaryFile(delete=False)
+            tmp.write(uploaded_file.getbuffer())
+            cap = cv2.VideoCapture(tmp.name)
         elif source_type == "Webcam":
             cap = cv2.VideoCapture(webcam_index)
         elif source_type == "RTSP":
@@ -545,9 +546,7 @@ with st.container():
 
         if cap is None:
             video_placeholder.image(load_default_image(), use_column_width=True)
-            alert_box.warning(
-                "Demo feed enabled. Start a real source for live detection."
-            )
+            alert_box.warning("Demo feed active. Start a real source for live detection.")
         else:
             if not cap.isOpened():
                 st.error("Cannot open video source.")
@@ -567,45 +566,61 @@ with st.container():
                 metrics_row.empty()
                 with metrics_row.container():
                     cols = st.columns(5)
-                    cols[0].metric("Workers", result.total_workers)
+                    cols[0].metric("Workers",    result.total_workers)
                     cols[1].metric("Violations", result.violation_count)
-                    cols[2].metric("Safe Workers", result.safe_count)
-                    cols[3].metric("FPS", f"{result.fps:.1f}")
-                    cols[4].metric("Frames", st.session_state.frames_processed)
+                    cols[2].metric("Safe",       result.safe_count)
+                    cols[3].metric("FPS",        f"{result.fps:.1f}")
+                    cols[4].metric("Frames",     st.session_state.frames_processed)
 
                 st.session_state.alerts = (
                     list(reversed(result.alerts)) + st.session_state.alerts
                 )[:10]
                 draw_status_alerts(alert_box, st.session_state.alerts)
 
+                # ── Voice status panel ────────────────────────────────────────
+                if st.session_state.voice_enabled and detector.voice:
+                    if detector.voice.speaking:
+                        voice_status_box.markdown(
+                            "<span class='voice-speaking'>🔊 Speaking — Zone Intrusion!</span>",
+                            unsafe_allow_html=True,
+                        )
+                    elif result.zone_intrusion_count > 0:
+                        # Someone is in zone — show countdown to next alert
+                        elapsed  = time.time() - detector.voice.last_spoken
+                        wait     = max(0, int(zone_repeat_interval - elapsed))
+                        voice_status_box.markdown(
+                            f"<span class='voice-pill-on'>⚠️ Zone occupied · next alert in {wait}s</span>",
+                            unsafe_allow_html=True,
+                        )
+                    else:
+                        voice_status_box.markdown(
+                            "<span class='voice-pill-on'>🔊 Ready — monitoring zone</span>",
+                            unsafe_allow_html=True,
+                        )
+                else:
+                    voice_status_box.markdown(
+                        "<span class='voice-pill-off'>🔇 Zone voice disabled</span>",
+                        unsafe_allow_html=True,
+                    )
+
                 time.sleep(0.01)
 
             cap.release()
             st.session_state.running = False
             st.success("Monitoring stopped.")
+
     else:
         if source_type == "Demo feed":
             video_placeholder.image(load_default_image(), use_column_width=True)
-            draw_status_alerts(
-                alert_box,
-                [a["detail"] for a in demo_alerts()][::-1][:10],
-            )
+            draw_status_alerts(alert_box, [a["detail"] for a in demo_alerts()])
         else:
             video_placeholder.markdown(
-                """
-                <div class="empty-feed">
-                    Start monitoring to display the live safety stream for the selected source.
-                </div>
-                """,
+                "<div class='empty-feed'>Start monitoring to display the live safety stream.</div>",
                 unsafe_allow_html=True,
             )
             draw_status_alerts(alert_box, [])
 
     st.write("")
     now = datetime.now().strftime("%b %d, %Y · %I:%M %p")
-    st.markdown(
-        f"<div class='footer-note'>Dashboard refreshed: {now}</div>",
-        unsafe_allow_html=True,
-    )
-
+    st.markdown(f"<div class='footer-note'>Dashboard refreshed: {now}</div>", unsafe_allow_html=True)
     st.markdown("</div>", unsafe_allow_html=True)
