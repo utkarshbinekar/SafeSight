@@ -1,10 +1,10 @@
-# SafeSight – Automated PPE and Zone Auditor 
+# SafeSight – Automated PPE and Zone Auditor
 
 ## WIET Hackverse 2.0
 
 **Team ID:** WA13  
 **Team Name:** Code Crusaders  
-**Problem Statement ID:** HVAI-01  
+**Problem Statement ID:** HVAI-01
 
 ---
 
@@ -28,29 +28,29 @@ It enables **real-time monitoring through a simple Streamlit interface** and can
 Model: **YOLOv8 (Ultralytics)**  
 Classes detected: **10**
 
-| Class |
-|-------|
-| Hardhat |
-| Mask |
-| NO-Hardhat |
-| NO-Mask |
+| Class          |
+| -------------- |
+| Hardhat        |
+| Mask           |
+| NO-Hardhat     |
+| NO-Mask        |
 | NO-Safety Vest |
-| Person |
-| Safety Cone |
-| Safety Vest |
-| Machinery |
-| Vehicle |
+| Person         |
+| Safety Cone    |
+| Safety Vest    |
+| Machinery      |
+| Vehicle        |
 
 ---
 
 ## 📊 Model Performance
 
-| Metric | Score |
-|--------|-------|
-| Precision | **0.891** |
-| Recall | **0.688** |
-| mAP@50 | **0.783** |
-| mAP@50-95 | **0.467** |
+| Metric          | Score                            |
+| --------------- | -------------------------------- |
+| Precision       | **0.891**                        |
+| Recall          | **0.688**                        |
+| mAP@50          | **0.783**                        |
+| mAP@50-95       | **0.467**                        |
 | Inference Speed | **~ 4.6 ms per image (~63 FPS)** |
 
 ---
@@ -78,6 +78,12 @@ Classes detected: **10**
 ### Detection Example
 
 ![Detection Results](assets/images/test_results.png)
+
+---
+
+### Dashboard showing detection
+
+![Dashboard Demo](assets/images/dashboar_demo.png)
 
 ---
 
@@ -205,9 +211,11 @@ colab/SafeSight.ipynb
 ```
 
 Dataset source:
+
 - Construction Site Safety Dataset (Roboflow)
 
 Training configuration:
+
 - Model: YOLOv8n
 - Image size: 640
 - Epochs: 50

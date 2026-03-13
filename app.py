@@ -479,46 +479,35 @@ with st.container():
     left, right = st.columns([2.2, 1], gap="large")
 
     with left:
-        st.markdown("<div class='card'>", unsafe_allow_html=True)
         st.subheader("Live Safety Feed")
         st.caption(f"Source: {source_type} · Confidence ≥ {confidence:.2f}")
 
         video_placeholder = st.empty()
         metrics_row = st.empty()
 
-        st.markdown("</div>", unsafe_allow_html=True)
-
         st.write("")
 
-        st.markdown("<div class='card'>", unsafe_allow_html=True)
         st.subheader("Violation Timeline (Last 12 Intervals)")
         st.line_chart(demo_timeline())
         st.caption("Trend of detected PPE and zone violations over time.")
-        st.markdown("</div>", unsafe_allow_html=True)
 
     with right:
-        st.markdown("<div class='card'>", unsafe_allow_html=True)
         st.subheader("Active Alerts")
         alert_box = st.empty()
-        st.markdown("</div>", unsafe_allow_html=True)
 
         st.write("")
 
-        st.markdown("<div class='card'>", unsafe_allow_html=True)
         st.subheader("Zone Monitor")
         st.write("Zone 1: Scaffold Area — ✅ Clear")
         st.write("Zone 2: Heavy Machinery — ⚠️ Intrusion detected")
         st.write("Zone 3: Electrical Room — ✅ Clear")
-        st.markdown("</div>", unsafe_allow_html=True)
 
         st.write("")
 
-        st.markdown("<div class='card'>", unsafe_allow_html=True)
         st.subheader("PPE Compliance Breakdown")
         compliance = np.array([78, 12, 6, 4])
         st.bar_chart(compliance, height=220)
         st.caption("Helmet, Vest, Mask, Gloves (percentage).")
-        st.markdown("</div>", unsafe_allow_html=True)
 
     if st.session_state.running:
         if not Path(model_path).exists():
