@@ -279,6 +279,27 @@ class SafeSightDetector:
     # ─────────────────────────────────────
 
     def _draw_boxes(self,frame,buckets):
+        if self.zone_polygon is not None and len(self.zone_polygon) >= 3:
+
+            overlay = frame.copy()
+
+            cv2.fillPoly(overlay,[self.zone_polygon],(0,0,255))
+            cv2.addWeighted(overlay,0.25,frame,0.75,0,frame)
+
+            cv2.polylines(frame,[self.zone_polygon],True,(0,0,255),2)
+
+            cx=int(self.zone_polygon[:,0].mean())
+            cy=int(self.zone_polygon[:,1].mean())
+
+            cv2.putText(
+                frame,
+                "RESTRICTED ZONE",
+                (cx-80,cy),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.6,
+                (0,0,255),
+                2
+            )
 
         for key in buckets:
 
