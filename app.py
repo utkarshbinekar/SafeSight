@@ -7,7 +7,7 @@ import time
 
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 import streamlit as st
 
 from detector import SafeSightDetector
@@ -15,12 +15,21 @@ from detector import SafeSightDetector
 APP_TITLE = "SafeSight | Industrial Safety Dashboard"
 ASSETS_DIR = Path(__file__).resolve().parent / "assets" / "images"
 DEFAULT_IMAGE = ASSETS_DIR / "test_results.png"
-LOGO_IMAGE = ASSETS_DIR / "logo.png"
+LOGO_IMAGE = ASSETS_DIR / "logo.svg"
+PAGE_ICON_IMAGE = ASSETS_DIR / "page_icon.png"
+
+
+def load_page_icon() -> Image.Image | str:
+    if not PAGE_ICON_IMAGE.exists():
+        return "🛡️"
+
+    icon = Image.open(PAGE_ICON_IMAGE).convert("RGBA")
+    return ImageOps.pad(icon, (256, 256), method=Image.Resampling.LANCZOS)
 
 
 st.set_page_config(
     page_title="SafeSight — PPE Monitor",
-    page_icon="🛡️",
+    page_icon=load_page_icon(),
     layout="wide",
     initial_sidebar_state="expanded",
 )
@@ -149,9 +158,9 @@ def load_default_image() -> Image.Image:
     return Image.new("RGB", (1280, 720), color=(245, 247, 250))
 
 
-def load_logo() -> Image.Image | None:
+def load_logo() -> str | None:
     if LOGO_IMAGE.exists():
-        return Image.open(LOGO_IMAGE)
+        return str(LOGO_IMAGE)
     return None
 
 
@@ -204,14 +213,16 @@ def load_detector(model_path: str, conf: float) -> SafeSightDetector:
 def draw_status_alerts(
     alert_box: st.delta_generator.DeltaGenerator, alerts: list[str]
 ) -> None:
-    if not alerts:
-        alert_box.write("No active alerts.")
-        return
-    for alert in alerts[::-1]:
-        alert_box.markdown(
-            f"<span class='alert-pill'>{alert}</span>",
-            unsafe_allow_html=True,
-        )
+    alert_box.empty()
+    with alert_box.container():
+        if not alerts:
+            st.write("No active alerts.")
+            return
+        for alert in alerts[:10]:
+            st.markdown(
+                f"<span class='alert-pill'>{alert}</span>",
+                unsafe_allow_html=True,
+            )
 
 
 with st.container():
@@ -269,6 +280,7 @@ with st.container():
         st.divider()
         if st.button("▶ START"):
             st.session_state.running = True
+            st.session_state.alerts = []
         if st.button("⏹ STOP"):
             st.session_state.running = False
 
@@ -326,7 +338,7 @@ with st.container():
     with right:
         st.markdown("<div class='card'>", unsafe_allow_html=True)
         st.subheader("Active Alerts")
-        alert_box = st.container()
+        alert_box = st.empty()
         st.markdown("</div>", unsafe_allow_html=True)
 
         st.write("")
@@ -410,8 +422,9 @@ with st.container():
                     cols[4].metric("Frames", st.session_state.frames_processed)
 
                 st.session_state.alerts.extend(result.alerts)
-                st.session_state.alerts = st.session_state.alerts[-20:]
-                alert_box.empty()
+                st.session_state.alerts = (
+                    list(reversed(result.alerts)) + st.session_state.alerts
+                )[:10]
                 draw_status_alerts(alert_box, st.session_state.alerts)
 
                 time.sleep(0.01)
@@ -421,8 +434,10 @@ with st.container():
             st.success("Monitoring stopped.")
     else:
         video_placeholder.image(load_default_image(), use_column_width=True)
-        alert_box.empty()
-        draw_status_alerts(alert_box, [a["detail"] for a in demo_alerts()])
+        draw_status_alerts(
+            alert_box,
+            [a["detail"] for a in demo_alerts()][::-1][:10],
+        )
 
     st.write("")
     now = datetime.now().strftime("%b %d, %Y · %I:%M %p")
