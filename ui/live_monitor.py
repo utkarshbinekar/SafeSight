@@ -14,10 +14,14 @@ def apply_zone(detector, zone_mode: str, zone_input: str) -> None:
     """
     Applies the zone configuration to the detector.
 
-    - "manual": parses zone_input text, calls set_zone() + set_zone_mode("manual")
-    - "auto":   calls set_zone_mode("auto") — ZoneDetector handles the rest each frame
+    - "auto":   set_zone_mode("auto") — ZoneDetector infers zone each frame
+    - "manual": parse zone_input, call set_zone() + set_zone_mode("manual")
+    - "off":    clear the zone entirely — no polygon drawn or enforced
     """
-    if zone_mode == "manual":
+    if zone_mode == "off":
+        detector.clear_zone()
+        detector.set_zone_mode("manual")   # manual with no polygon = effectively off
+    elif zone_mode == "manual":
         try:
             pts = []
             for line in zone_input.strip().split("\n"):
@@ -43,7 +47,7 @@ def open_video_source(sidebar: SidebarConfig):
 
 
 def update_metrics(metrics_row, result) -> None:
-    # Mirror zone_source into session state so the sidebar badge refreshes
+    # Mirror zone_source + zone_mode into session state so header pill syncs
     st.session_state.zone_source = result.zone_source
 
     metrics_row.empty()

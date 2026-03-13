@@ -111,31 +111,29 @@ def render_sidebar(
         st.divider()
         st.markdown("#### Restricted Zone")
 
-        # Sign model diagnostic — shown always so you know the model status
-        sign_model_ok = __import__("pathlib").Path("models/sign_best.pt").exists()
-        if sign_model_ok==0:
-            # st.success("✅ sign_best.pt found", icon=None)
-            st.error("❌ models/sign_best.pt NOT FOUND — place the file there to enable sign-based auto zone")
-            
-
         zone_mode_label = st.radio(
             "Zone Mode",
-            ["Auto-Detect", "Manual"],
+            ["Auto-Detect", "Manual", "Off"],
             index=0,
             horizontal=True,
             help=(
                 "Auto-Detect: zone is inferred from safety cones or danger signs in the frame.\n"
-                "Manual: draw a polygon by entering coordinates below."
+                "Manual: draw a polygon by entering coordinates below.\n"
+                "Off: disable zone detection entirely."
             ),
         )
-        zone_mode = "auto" if zone_mode_label == "Auto-Detect" else "manual"
+        zone_mode = "auto" if zone_mode_label == "Auto-Detect" else ("manual" if zone_mode_label == "Manual" else "off")
 
         zone_input = ""
+        # Mirror zone_mode into session state for header pill sync
+        st.session_state["zone_mode"] = zone_mode
         if zone_mode == "manual":
             zone_input = st.text_area(
                 "Zone Points (x,y per line)",
                 "100,200\n500,200\n500,450\n100,450",
             )
+        elif zone_mode == "off":
+            st.caption("Zone detection is **disabled**. No restricted zone will be drawn or enforced.")
         else:
             # Show live zone source from session state (updated by the monitor loop)
             source = st.session_state.get("zone_source", "NONE")
@@ -287,17 +285,18 @@ def _render_zone_source_badge(source: str) -> None:
 # ── Header ────────────────────────────────────────────────────────────────────
 
 def render_header(use_manual_zone: bool, alerter_ready: bool) -> None:
-    # Zone is always auto — pill reflects live source once a zone is found,
-    # but stays "on" (scanning) even before one is detected.
     zone_source = st.session_state.get("zone_source", "NONE")
-    if zone_source == "AUTO:CONES":
+    zone_mode   = st.session_state.get("zone_mode",   "auto")
+
+    if zone_mode == "off":
+        zone_detection_pill_html = "<span class='zone-pill-off'>Zone Detection Off</span>"
+    elif zone_source == "AUTO:CONES":
         zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto: Cones</span>"
     elif zone_source == "AUTO:SIGN":
         zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto: Sign</span>"
     elif zone_source == "MANUAL":
         zone_detection_pill_html = "<span class='zone-pill-on'>Zone — Manual</span>"
     else:
-        # Auto mode is always on — just scanning for cones / sign
         zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto (scanning…)</span>"
 
     voice_pill_html = (
