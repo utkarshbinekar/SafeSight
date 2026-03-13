@@ -138,6 +138,36 @@ body, .stApp {
     font-size: 0.8rem;
     font-weight: 600;
 }
+.email-pill-on {
+    display: inline-block;
+    background: rgba(34,197,94,0.15);
+    color: #86efac;
+    border: 1px solid rgba(34,197,94,0.3);
+    border-radius: 999px;
+    padding: 0.28rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+.email-pill-off {
+    display: inline-block;
+    background: rgba(148,163,184,0.1);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.28rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+.email-pill-error {
+    display: inline-block;
+    background: rgba(239,68,68,0.2);
+    color: #fca5a5;
+    border: 1px solid rgba(239,68,68,0.4);
+    border-radius: 999px;
+    padding: 0.28rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
 .voice-speaking {
     display: inline-block;
     background: rgba(251,191,36,0.15);
@@ -148,6 +178,26 @@ body, .stApp {
     font-size: 0.8rem;
     font-weight: 600;
     animation: pulse 1s ease-in-out infinite;
+}
+.zone-pill-on {
+    display: inline-block;
+    background: rgba(34,197,94,0.15);
+    color: #86efac;
+    border: 1px solid rgba(34,197,94,0.3);
+    border-radius: 999px;
+    padding: 0.28rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+.zone-pill-off {
+    display: inline-block;
+    background: rgba(148,163,184,0.1);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.28rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
 }
 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.55} }
 
@@ -202,14 +252,14 @@ body, .stApp {
 .sidebar-brand {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    text-align: center;
-    padding: 0.25rem 0 0.75rem 0;
+    align-items: flex-start;
+    text-align: left;
+    padding: 0.15rem 0 0.75rem 0;
 }
 .sidebar-brand img {
-    width: min(78%, 180px);
-    max-width: 180px;
-    margin: 0 auto 0.5rem;
+    width: min(42%, 84px);
+    max-width: 84px;
+    margin: 0 0 0.5rem 0;
     display: block;
     filter: drop-shadow(0 18px 34px rgba(0,0,0,0.34));
 }
@@ -230,6 +280,7 @@ body, .stApp {
 }
 
 [data-testid="stImage"] img   { border-radius: 16px; }
+[data-testid="stImage"] button[title="View fullscreen"] { display: none !important; }
 [data-testid="stMetric"]      { background: var(--bg-card-strong); border: 1px solid var(--border); border-radius: 14px; padding: 0.85rem 1rem; }
 [data-testid="stMetricLabel"],
 [data-testid="stMetricValue"] { color: var(--text-main); }
@@ -273,22 +324,6 @@ def load_default_image() -> Image.Image:
 
 def load_logo() -> str | None:
     return str(LOGO_IMAGE) if LOGO_IMAGE.exists() else None
-
-
-def demo_metrics() -> dict:
-    return {"Active Workers": 18, "PPE Compliant": 14, "PPE Violations": 3, "Zone Intrusions": 1}
-
-
-def demo_alerts() -> list:
-    return [
-        {"detail": "Worker without helmet near Scaffold A."},
-        {"detail": "Unauthorized entry in Hazard Zone 2."},
-        {"detail": "No safety vest detected at Loading Bay."},
-    ]
-
-
-def demo_timeline() -> np.ndarray:
-    return np.array([3, 5, 4, 6, 2, 3, 1, 4, 3, 2, 4, 3])
 
 
 if "running" not in st.session_state:
@@ -342,7 +377,7 @@ def draw_status_alerts(alert_box, alerts: list[str]) -> None:
     alert_box.empty()
     with alert_box.container():
         if not alerts:
-            st.write("No active alerts.")
+            st.write("No alerts")
             return
         for alert in alerts[:10]:
             # Zone intrusion alerts get the brighter red pill
@@ -373,17 +408,15 @@ with st.sidebar:
 
     st.divider()
 
-    source_type   = st.radio("Video Source", ["Demo feed", "Upload video", "Webcam", "RTSP"], index=0)
+    # Demo feed and RTSP are intentionally disabled in the current UI.
+    source_type   = st.radio("Video Source", ["Upload video", "Webcam"], index=0)
     uploaded_file = None
     webcam_index  = 0
-    rtsp_url      = ""
 
     if source_type == "Upload video":
         uploaded_file = st.file_uploader("Upload Video", type=["mp4", "avi", "mov"])
     elif source_type == "Webcam":
         webcam_index = st.number_input("Camera Index", 0, 5, 0)
-    elif source_type == "RTSP":
-        rtsp_url = st.text_input("RTSP URL")
 
     st.divider()
 
@@ -397,7 +430,7 @@ with st.sidebar:
 
     # ── Zone Voice Alert ─────────────────────────────────────────────────────
     st.divider()
-    st.markdown("#### 🔊 Zone Voice Alert")
+    st.markdown("#### Zone Voice Alert")
     st.caption("Voice speaks only when a worker enters the restricted zone.")
 
     voice_toggle = st.toggle(
@@ -437,23 +470,23 @@ with st.sidebar:
             step      = 1,
             help      = "How often the zone alert repeats while someone is still in the zone",
         )
-        st.caption(f"⏱️ Alert will repeat every **{zone_repeat_interval}s** while zone is occupied.")
+        st.caption(f"Alert repeats every **{zone_repeat_interval}s** while the zone remains occupied.")
 
     st.divider()
 
     col1, col2 = st.columns(2)
-    if col1.button("▶ START"):
+    if col1.button("Start"):
         st.session_state.running          = True
         st.session_state.alerts           = []
         st.session_state.frames_processed = 0
         st.session_state.session_epoch    = int(time.time())
         load_detector.clear()
-    if col2.button("⏹ STOP"):
+    if col2.button("Stop"):
         st.session_state.running = False
 
     # ── Email Alert Status ───────────────────────────────────────────────────
     st.divider()
-    st.markdown("#### 📬 Email Alert Status")
+    st.markdown("#### Email Alert Status")
 
     st.session_state.alerts_enabled = st.checkbox(
         "Enable email alerts",
@@ -462,7 +495,7 @@ with st.sidebar:
     )
 
     if not _alerter_ready:
-        st.warning(f"Alerts disabled: {_alerter_missing}", icon="⚙️")
+        st.warning(f"Alerts disabled: {_alerter_missing}")
     else:
         total         = st.session_state.alert_email_count
         last          = st.session_state.alert_last_sent
@@ -470,13 +503,13 @@ with st.sidebar:
         cooldown_left = alerter.cooldown_remaining if st.session_state.running else 0.0
 
         if not st.session_state.alerts_enabled:
-            st.caption("⏸ Alerts are paused.")
+            st.caption("Alerts are paused.")
         elif err:
-            st.error(f"**Send failed:** {err}", icon="🚨")
+            st.error(f"**Send failed:** {err}")
         elif total == 0:
-            st.info("No alerts sent yet.", icon="📭")
+            st.info("No alerts sent yet.")
         else:
-            st.success(f"Last sent at **{last}**", icon="✅")
+            st.success(f"Last sent at **{last}**")
 
         col_a, col_b = st.columns(2)
         col_a.metric("Emails sent", total)
@@ -484,11 +517,11 @@ with st.sidebar:
 
         btn1, btn2 = st.columns(2)
         with btn1:
-            if st.button("🔄 Reset cooldown"):
+            if st.button("Reset cooldown"):
                 alerter.reset_cooldown()
                 st.toast("Cooldown cleared — next intrusion sends immediately.")
         with btn2:
-            if st.button("🧪 Send test"):
+            if st.button("Send test"):
                 try:
                     alerter.reset_cooldown()
 
@@ -500,12 +533,12 @@ with st.sidebar:
                         st.session_state.alert_email_count += 1
                         st.session_state.alert_last_sent   = time.strftime("%H:%M:%S")
                         st.session_state.alert_last_error  = None
-                        st.toast("✅ Test email sent!")
+                        st.toast("Test email sent.")
                     else:
-                        st.toast("⚠️ Returned False — check .env credentials.")
+                        st.toast("Returned False. Check .env credentials.")
                 except Exception as exc:
                     st.session_state.alert_last_error = str(exc)
-                    st.toast(f"❌ {exc}")
+                    st.toast(str(exc))
     # ────────────────────────────────────────────────────────────────────────
 
     st.divider()
@@ -520,10 +553,21 @@ with st.container():
     st.markdown("<div class='app-shell'>", unsafe_allow_html=True)
 
     voice_pill_html = (
-        "<span class='voice-pill-on'>🔊 Zone Alert ON</span>"
+        "<span class='voice-pill-on'>Zone Alert On</span>"
         if st.session_state.voice_enabled
-        else "<span class='voice-pill-off'>🔇 Zone Alert OFF</span>"
+        else "<span class='voice-pill-off'>Zone Alert Off</span>"
     )
+    zone_detection_pill_html = (
+        "<span class='zone-pill-on'>Zone Detection On</span>"
+        if use_manual_zone
+        else "<span class='zone-pill-off'>Zone Detection Off</span>"
+    )
+    if not _alerter_ready or st.session_state.alert_last_error:
+        email_pill_html = "<span class='email-pill-error'>Email Alerts Error</span>"
+    elif st.session_state.alerts_enabled:
+        email_pill_html = "<span class='email-pill-on'>Email Alerts On</span>"
+    else:
+        email_pill_html = "<span class='email-pill-off'>Email Alerts Off</span>"
 
     st.markdown(f"""
         <div class="title-bar">
@@ -532,21 +576,10 @@ with st.container():
                 <div>Real-time PPE compliance and restricted-zone monitoring</div>
             </div>
             <div style="display:flex;gap:0.6rem;align-items:center;">
+                {zone_detection_pill_html}
                 {voice_pill_html}
-                <div class="title-pill">LIVE MONITORING</div>
+                {email_pill_html}
             </div>
-        </div>
-    """, unsafe_allow_html=True)
-
-    st.write("")
-
-    metrics = demo_metrics()
-    st.markdown(f"""
-        <div class="metric-grid">
-            <div class="metric-card"><span>Active Workers</span><strong>{metrics['Active Workers']}</strong></div>
-            <div class="metric-card"><span>PPE Compliant</span><strong>{metrics['PPE Compliant']}</strong></div>
-            <div class="metric-card"><span>PPE Violations</span><strong>{metrics['PPE Violations']}</strong></div>
-            <div class="metric-card"><span>Zone Intrusions</span><strong>{metrics['Zone Intrusions']}</strong></div>
         </div>
     """, unsafe_allow_html=True)
 
@@ -555,45 +588,21 @@ with st.container():
     left, right = st.columns([2.2, 1], gap="large")
 
     with left:
-        st.subheader("Live Safety Feed")
-        st.caption(f"Source: {source_type} · Confidence ≥ {confidence:.2f}")
-        video_placeholder = st.empty()
-        metrics_row       = st.empty()
+        metrics_row = st.empty()
         st.write("")
-        st.subheader("Violation Timeline (Last 12 Intervals)")
-        st.line_chart(demo_timeline())
-        st.caption("Trend of detected PPE and zone violations over time.")
+        feed_title = "Live Safety Feed" if source_type == "Webcam" else "Video Playback"
+        feed_caption = (
+            f"Source: {source_type} · Confidence ≥ {confidence:.2f} · Live monitoring"
+            if source_type == "Webcam"
+            else f"Source: {source_type} · Confidence ≥ {confidence:.2f} · Recorded footage"
+        )
+        st.subheader(feed_title)
+        st.caption(feed_caption)
+        video_placeholder = st.empty()
 
     with right:
         st.subheader("Active Alerts")
         alert_box = st.empty()
-
-        st.write("")
-        st.subheader("🔊 Zone Voice Status")
-        voice_status_box = st.empty()
-
-        # Initial status display
-        if st.session_state.voice_enabled:
-            voice_status_box.markdown(
-                "<span class='voice-pill-on'>🔊 Ready — monitoring zone</span>",
-                unsafe_allow_html=True,
-            )
-        else:
-            voice_status_box.markdown(
-                "<span class='voice-pill-off'>🔇 Zone voice disabled</span>",
-                unsafe_allow_html=True,
-            )
-
-        st.write("")
-        st.subheader("Zone Monitor")
-        st.write("Zone 1: Scaffold Area — ✅ Clear")
-        st.write("Zone 2: Heavy Machinery — ⚠️ Intrusion detected")
-        st.write("Zone 3: Electrical Room — ✅ Clear")
-
-        st.write("")
-        st.subheader("PPE Compliance Breakdown")
-        st.bar_chart(np.array([78, 12, 6, 4]), height=220)
-        st.caption("Helmet, Vest, Mask, Gloves (percentage).")
 
 
     # ─────────────────────────────────────────
@@ -645,98 +654,59 @@ with st.container():
             cap = cv2.VideoCapture(tmp.name)
         elif source_type == "Webcam":
             cap = cv2.VideoCapture(webcam_index)
-        elif source_type == "RTSP":
-            cap = cv2.VideoCapture(rtsp_url)
-        else:
-            cap = None
+        if not cap.isOpened():
+            st.error("Cannot open video source.")
+            st.stop()
 
-        if cap is None:
-            # Demo feed — show static image
-            video_placeholder.image(load_default_image(), use_column_width=True)
-            alert_box.warning("Demo feed active. Start a real source for live detection.")
-        else:
-            if not cap.isOpened():
-                st.error("Cannot open video source.")
-                st.stop()
+        while st.session_state.running:
+            ret, frame = cap.read()
+            if not ret:
+                break
 
-            while st.session_state.running:
-                ret, frame = cap.read()
-                if not ret:
-                    break
+            result = detector.process_frame(frame)
+            st.session_state.frames_processed += 1
 
-                result = detector.process_frame(frame)
-                st.session_state.frames_processed += 1
+            # ── Zone intrusion email ───────────────────────────────────
+            if _alerter_ready and st.session_state.alerts_enabled:
+                try:
+                    sent = alerter.notify_if_needed(result)
+                    if sent:
+                        st.session_state.alert_email_count += 1
+                        st.session_state.alert_last_sent   = time.strftime("%H:%M:%S")
+                        st.session_state.alert_last_error  = None
+                except Exception as exc:
+                    st.session_state.alert_last_error = str(exc)
+            # ──────────────────────────────────────────────────────────
 
-                # ── Zone intrusion email ───────────────────────────────────
-                if _alerter_ready and st.session_state.alerts_enabled:
-                    try:
-                        sent = alerter.notify_if_needed(result)
-                        if sent:
-                            st.session_state.alert_email_count += 1
-                            st.session_state.alert_last_sent   = time.strftime("%H:%M:%S")
-                            st.session_state.alert_last_error  = None
-                    except Exception as exc:
-                        st.session_state.alert_last_error = str(exc)
-                # ──────────────────────────────────────────────────────────
+            rgb = cv2.cvtColor(result.frame, cv2.COLOR_BGR2RGB)
+            video_placeholder.image(rgb, channels="RGB", use_column_width=True)
 
-                rgb = cv2.cvtColor(result.frame, cv2.COLOR_BGR2RGB)
-                video_placeholder.image(rgb, channels="RGB", use_column_width=True)
+            metrics_row.empty()
+            with metrics_row.container():
+                cols = st.columns(5)
+                cols[0].metric("Workers",    result.total_workers)
+                cols[1].metric("Violations", result.violation_count)
+                cols[2].metric("Safe",       result.safe_count)
+                cols[3].metric("FPS",        f"{result.fps:.1f}")
+                cols[4].metric("Frames",     st.session_state.frames_processed)
 
-                metrics_row.empty()
-                with metrics_row.container():
-                    cols = st.columns(5)
-                    cols[0].metric("Workers",    result.total_workers)
-                    cols[1].metric("Violations", result.violation_count)
-                    cols[2].metric("Safe",       result.safe_count)
-                    cols[3].metric("FPS",        f"{result.fps:.1f}")
-                    cols[4].metric("Frames",     st.session_state.frames_processed)
+            st.session_state.alerts = (
+                list(reversed(result.alerts)) + st.session_state.alerts
+            )[:10]
+            draw_status_alerts(alert_box, st.session_state.alerts)
 
-                st.session_state.alerts = (
-                    list(reversed(result.alerts)) + st.session_state.alerts
-                )[:10]
-                draw_status_alerts(alert_box, st.session_state.alerts)
+            time.sleep(0.01)
 
-                # ── Voice status panel ────────────────────────────────────
-                if st.session_state.voice_enabled and detector.voice:
-                    if detector.voice.speaking:
-                        voice_status_box.markdown(
-                            "<span class='voice-speaking'>🔊 Speaking — Zone Intrusion!</span>",
-                            unsafe_allow_html=True,
-                        )
-                    elif result.zone_intrusion_count > 0:
-                        elapsed = time.time() - detector.voice.last_spoken
-                        wait    = max(0, int(zone_repeat_interval - elapsed))
-                        voice_status_box.markdown(
-                            f"<span class='voice-pill-on'>⚠️ Zone occupied · next alert in {wait}s</span>",
-                            unsafe_allow_html=True,
-                        )
-                    else:
-                        voice_status_box.markdown(
-                            "<span class='voice-pill-on'>🔊 Ready — monitoring zone</span>",
-                            unsafe_allow_html=True,
-                        )
-                else:
-                    voice_status_box.markdown(
-                        "<span class='voice-pill-off'>🔇 Zone voice disabled</span>",
-                        unsafe_allow_html=True,
-                    )
-
-                time.sleep(0.01)
-
-            cap.release()
-            st.session_state.running = False
-            st.success("Monitoring stopped.")
+        cap.release()
+        st.session_state.running = False
+        st.success("Monitoring stopped.")
 
     else:
-        if source_type == "Demo feed":
-            video_placeholder.image(load_default_image(), use_column_width=True)
-            draw_status_alerts(alert_box, [a["detail"] for a in demo_alerts()])
-        else:
-            video_placeholder.markdown(
-                "<div class='empty-feed'>Start monitoring to display the live safety stream.</div>",
-                unsafe_allow_html=True,
-            )
-            draw_status_alerts(alert_box, [])
+        video_placeholder.markdown(
+            "<div class='empty-feed'>Start monitoring to display the live safety stream.</div>",
+            unsafe_allow_html=True,
+        )
+        draw_status_alerts(alert_box, [])
 
     st.write("")
     now = datetime.now().strftime("%b %d, %Y · %I:%M %p")
