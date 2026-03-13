@@ -51,7 +51,7 @@ Classes detected: **10**
 | Recall          | **0.688**                        |
 | mAP@50          | **0.783**                        |
 | mAP@50-95       | **0.467**                        |
-| Inference Speed | **~ 4.6 ms per image (~63 FPS)** |
+| Inference Speed | **4.6 ms per image (~63 FPS)** |
 
 ---
 
@@ -89,25 +89,48 @@ Classes detected: **10**
 
 ## 📂 Project Structure
 
-```
-SafeSight
+```SafeSight
 │
 ├── assets
 │   └── images
+│       ├── dashboard_demo.png
 │       ├── demoimage.png
 │       ├── demoimage2.png
 │       ├── demoimage3.png
 │       ├── demoimage4.png
-│       └── test_results.png
+│       ├── test_results.png
+│       ├── page_icon.png
+│       └── logo.svg
 │
 ├── colab
-│   └── SafeSight.ipynb        # Training notebook
+│   └── SafeSight.ipynb
 │
-├── utils                      # Helper utilities
+├── detection
+│   ├── detector.py
+│   └── tracked_detector.py
 │
-├── app.py                     # Streamlit web application
-├── detector.py                # YOLO inference script
-├── best.pt                    # Trained model weights
+├── monitoring
+│   ├── alerts.py
+│   └── violation_logger.py
+│
+├── models
+│   └── best.pt
+│
+├── ui
+│   ├── __init__.py
+│   ├── assets.py
+│   ├── components.py
+│   ├── graphs.py
+│   ├── live_monitor.py
+│   ├── state.py
+│   └── styles.py
+│
+├── storage
+│   └── voice_cache
+│
+├── safesight_env
+│
+├── app.py
 ├── requirements.txt
 ├── README.md
 └── .gitignore
