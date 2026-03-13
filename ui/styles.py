@@ -47,6 +47,7 @@ body, .stApp {
 }
 .title-bar h1 { font-size: 1.8rem; margin: 0; }
 
+/* ── Status pills (header) ──────────────────────────────────────────── */
 .voice-pill-on, .email-pill-on, .zone-pill-on {
     display: inline-block;
     background: rgba(34,197,94,0.15);
@@ -63,6 +64,18 @@ body, .stApp {
     background: rgba(148,163,184,0.1);
     color: var(--text-muted);
     border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.28rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+/* Auto zone pill — orange tint to match cone/sign colour on video */
+.zone-pill-auto {
+    display: inline-block;
+    background: rgba(251,146,60,0.15);
+    color: #fdba74;
+    border: 1px solid rgba(251,146,60,0.35);
     border-radius: 999px;
     padding: 0.28rem 0.75rem;
     font-size: 0.8rem;
@@ -94,6 +107,7 @@ body, .stApp {
 
 @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.55} }
 
+/* ── Alert pills (right panel) ──────────────────────────────────────── */
 .alert-pill {
     display: block;
     width: 100%;
@@ -123,6 +137,52 @@ body, .stApp {
     letter-spacing: 0.02em;
 }
 
+/* ── Zone source badges (sidebar) ───────────────────────────────────── */
+.zone-source-manual {
+    display: inline-block;
+    background: rgba(148,163,184,0.12);
+    color: #cbd5e1;
+    border: 1px solid rgba(148,163,184,0.28);
+    border-radius: 999px;
+    padding: 0.22rem 0.7rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.zone-source-cones {
+    display: inline-block;
+    background: rgba(251,146,60,0.14);
+    color: #fdba74;
+    border: 1px solid rgba(251,146,60,0.32);
+    border-radius: 999px;
+    padding: 0.22rem 0.7rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.zone-source-sign {
+    display: inline-block;
+    background: rgba(52,211,153,0.12);
+    color: #6ee7b7;
+    border: 1px solid rgba(52,211,153,0.28);
+    border-radius: 999px;
+    padding: 0.22rem 0.7rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.zone-source-none {
+    display: inline-block;
+    background: transparent;
+    color: var(--text-soft);
+    border: 1px dashed rgba(148,163,184,0.2);
+    border-radius: 999px;
+    padding: 0.22rem 0.7rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+/* ── Misc ───────────────────────────────────────────────────────────── */
 .footer-note { color: var(--text-soft); font-size: 0.85rem; }
 
 .sidebar-brand {

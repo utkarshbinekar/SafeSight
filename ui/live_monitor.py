@@ -10,18 +10,25 @@ from ui.assets import load_default_image
 from ui.components import SidebarConfig, draw_status_alerts
 
 
-def apply_zone(detector, use_manual_zone: bool, zone_input: str) -> None:
-    if use_manual_zone:
+def apply_zone(detector, zone_mode: str, zone_input: str) -> None:
+    """
+    Applies the zone configuration to the detector.
+
+    - "manual": parses zone_input text, calls set_zone() + set_zone_mode("manual")
+    - "auto":   calls set_zone_mode("auto") — ZoneDetector handles the rest each frame
+    """
+    if zone_mode == "manual":
         try:
             pts = []
             for line in zone_input.strip().split("\n"):
                 x, y = map(int, line.split(","))
                 pts.append((x, y))
-            detector.set_zone(pts)
+            detector.set_zone(pts, source="MANUAL")
+            detector.set_zone_mode("manual")
         except Exception:
             st.warning("Invalid zone input — check format (x,y per line).")
     else:
-        detector.zone_polygon = None
+        detector.set_zone_mode("auto")
 
 
 def open_video_source(sidebar: SidebarConfig):
@@ -36,14 +43,18 @@ def open_video_source(sidebar: SidebarConfig):
 
 
 def update_metrics(metrics_row, result) -> None:
+    # Mirror zone_source into session state so the sidebar badge refreshes
+    st.session_state.zone_source = result.zone_source
+
     metrics_row.empty()
     with metrics_row.container():
-        cols = st.columns(5)
-        cols[0].metric("Workers", result.total_workers)
+        cols = st.columns(6)
+        cols[0].metric("Workers",    result.total_workers)
         cols[1].metric("Violations", result.violation_count)
-        cols[2].metric("Safe", result.safe_count)
-        cols[3].metric("FPS", f"{result.fps:.1f}")
-        cols[4].metric("Frames", st.session_state.frames_processed)
+        cols[2].metric("Safe",       result.safe_count)
+        cols[3].metric("Zone",       result.zone_intrusion_count)
+        cols[4].metric("FPS",        f"{result.fps:.1f}")
+        cols[5].metric("Zone src",   result.zone_source)
 
 
 def maybe_send_email(alerter, alerter_ready: bool, result) -> None:
@@ -84,7 +95,9 @@ def run_monitoring_loop(
         else:
             detector.voice.disable()
 
-    apply_zone(detector, sidebar.use_manual_zone, sidebar.zone_input)
+    # Pass zone_mode + raw input — apply_zone handles both modes
+    apply_zone(detector, sidebar.zone_mode, sidebar.zone_input)
+
     cap = open_video_source(sidebar)
 
     if not cap.isOpened():

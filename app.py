@@ -42,6 +42,9 @@ st.markdown(APP_STYLES, unsafe_allow_html=True)
 
 initialize_session_state()
 
+# Path to the sign detection model (set to None to disable sign-based auto-zone)
+SIGN_MODEL_PATH = "models/sign_best.pt"
+
 
 @st.cache_resource
 def load_detector(
@@ -50,12 +53,21 @@ def load_detector(
     source_type: str,
     session_epoch: int,
 ) -> TrackedSafeSightDetector:
+    sign_path = SIGN_MODEL_PATH if Path(SIGN_MODEL_PATH).exists() else None
+    if sign_path is None:
+        st.warning(
+            f"Sign model not found at '{SIGN_MODEL_PATH}' — "
+            "Auto zone via sign detection is disabled. "
+            "Place sign_best.pt in the models/ folder to enable it."
+        )
     return TrackedSafeSightDetector(
         model_path=model_path,
         conf_threshold=conf,
         source_type=source_type,
         session_epoch=session_epoch,
         enable_voice=True,
+        sign_model_path=sign_path,
+        zone_mode="auto",           # always auto
     )
 
 
@@ -97,6 +109,14 @@ with st.container():
                 sidebar.source_type,
                 st.session_state.session_epoch,
             )
+            # ── Surface sign-model load error visibly ──────────────
+            zone_err = getattr(getattr(detector, 'detector', detector), 'zone_detector_error', None)
+            if zone_err:
+                st.error(f"⚠️ Sign model failed to load — Auto zone (sign) is disabled."
+                    f"```{zone_err}```"
+                    f"Check that `models/sign_best.pt` exists and is a valid YOLOv8 model."
+                )
+            # ───────────────────────────────────────────────────────
             run_monitoring_loop(
                 detector=detector,
                 sidebar=sidebar,

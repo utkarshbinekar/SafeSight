@@ -17,10 +17,15 @@ class SidebarConfig:
     confidence: float
     source_type: str
     uploaded_file: object | None
-    use_manual_zone: bool
+    zone_mode: str          # "manual" | "auto"  ← replaces use_manual_zone bool
     zone_input: str
     zone_repeat_interval: int
     selected_csv_path: str | None
+
+    # Keep backward-compat property so any code still reading .use_manual_zone works
+    @property
+    def use_manual_zone(self) -> bool:
+        return self.zone_mode == "manual"
 
 
 def draw_status_alerts(alert_box, alerts: list[str]) -> None:
@@ -57,7 +62,7 @@ def render_sidebar(
         )
         st.markdown("</div>", unsafe_allow_html=True)
 
-        model_path = "best.pt"
+        model_path = "models/best.pt"
         confidence = st.slider("Detection confidence", 0.1, 0.9, 0.45, 0.05)
         st.markdown("<div class='view-switch-label'>View</div>", unsafe_allow_html=True)
         view_mode = st.radio(
@@ -102,14 +107,44 @@ def render_sidebar(
             else:
                 st.caption("No CSV sessions available yet.")
 
+        # ── Zone Mode ─────────────────────────────────────────────────────────
         st.divider()
-        use_manual_zone = st.checkbox("Manual Restricted Zone")
+        st.markdown("#### Restricted Zone")
+
+        # Sign model diagnostic — shown always so you know the model status
+        sign_model_ok = __import__("pathlib").Path("models/sign_best.pt").exists()
+        if sign_model_ok==0:
+            # st.success("✅ sign_best.pt found", icon=None)
+            st.error("❌ models/sign_best.pt NOT FOUND — place the file there to enable sign-based auto zone")
+            
+
+        zone_mode_label = st.radio(
+            "Zone Mode",
+            ["Auto-Detect", "Manual"],
+            index=0,
+            horizontal=True,
+            help=(
+                "Auto-Detect: zone is inferred from safety cones or danger signs in the frame.\n"
+                "Manual: draw a polygon by entering coordinates below."
+            ),
+        )
+        zone_mode = "auto" if zone_mode_label == "Auto-Detect" else "manual"
+
         zone_input = ""
-        if use_manual_zone:
+        if zone_mode == "manual":
             zone_input = st.text_area(
                 "Zone Points (x,y per line)",
                 "100,200\n500,200\n500,450\n100,450",
             )
+        else:
+            # Show live zone source from session state (updated by the monitor loop)
+            source = st.session_state.get("zone_source", "NONE")
+            _render_zone_source_badge(source)
+            st.caption(
+                "Zone auto-updates each frame.  "
+                "Place ≥ 3 safety cones **or** a visible danger sign in view."
+            )
+        # ─────────────────────────────────────────────────────────────────────
 
         st.divider()
         st.markdown("#### Zone Voice Alert")
@@ -218,23 +253,57 @@ def render_sidebar(
         confidence=confidence,
         source_type=source_type,
         uploaded_file=uploaded_file,
-        use_manual_zone=use_manual_zone,
+        zone_mode=zone_mode,
         zone_input=zone_input,
         zone_repeat_interval=zone_repeat_interval,
         selected_csv_path=selected_csv_path,
     )
 
 
+# ── Internal helper ───────────────────────────────────────────────────────────
+
+_ZONE_SOURCE_CLASSES = {
+    "MANUAL":     "zone-source-manual",
+    "AUTO:CONES": "zone-source-cones",
+    "AUTO:SIGN":  "zone-source-sign",
+    "NONE":       "zone-source-none",
+}
+_ZONE_SOURCE_LABELS = {
+    "MANUAL":     "● Manual polygon",
+    "AUTO:CONES": "◉ Auto — cones",
+    "AUTO:SIGN":  "◉ Auto — sign",
+    "NONE":       "○ No zone active",
+}
+
+def _render_zone_source_badge(source: str) -> None:
+    css_class = _ZONE_SOURCE_CLASSES.get(source, "zone-source-none")
+    label     = _ZONE_SOURCE_LABELS.get(source, source)
+    st.markdown(
+        f"<span class='{css_class}'>{label}</span>",
+        unsafe_allow_html=True,
+    )
+
+
+# ── Header ────────────────────────────────────────────────────────────────────
+
 def render_header(use_manual_zone: bool, alerter_ready: bool) -> None:
+    # Zone is always auto — pill reflects live source once a zone is found,
+    # but stays "on" (scanning) even before one is detected.
+    zone_source = st.session_state.get("zone_source", "NONE")
+    if zone_source == "AUTO:CONES":
+        zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto: Cones</span>"
+    elif zone_source == "AUTO:SIGN":
+        zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto: Sign</span>"
+    elif zone_source == "MANUAL":
+        zone_detection_pill_html = "<span class='zone-pill-on'>Zone — Manual</span>"
+    else:
+        # Auto mode is always on — just scanning for cones / sign
+        zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto (scanning…)</span>"
+
     voice_pill_html = (
         "<span class='voice-pill-on'>Zone Alert On</span>"
         if st.session_state.voice_enabled
         else "<span class='voice-pill-off'>Zone Alert Off</span>"
-    )
-    zone_detection_pill_html = (
-        "<span class='zone-pill-on'>Zone Detection On</span>"
-        if use_manual_zone
-        else "<span class='zone-pill-off'>Zone Detection Off</span>"
     )
     if not alerter_ready or st.session_state.alert_last_error:
         email_pill_html = "<span class='email-pill-error'>Email Alerts Error</span>"
@@ -250,7 +319,7 @@ def render_header(use_manual_zone: bool, alerter_ready: bool) -> None:
                 <h1>SafeSight Safety Command Center</h1>
                 <div>Real-time PPE compliance and restricted-zone monitoring</div>
             </div>
-            <div style="display:flex;gap:0.6rem;align-items:center;">
+            <div style="display:flex;gap:0.6rem;align-items:center;flex-wrap:wrap;">
                 {zone_detection_pill_html}
                 {voice_pill_html}
                 {email_pill_html}

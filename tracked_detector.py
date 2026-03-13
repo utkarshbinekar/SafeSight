@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import cv2
 import time
@@ -41,6 +41,7 @@ class TrackedFrameResult:
     safe_count: int
     zone_intrusion_count: int
     violation_events: List[ViolationEvent]
+    zone_source: str = "NONE"          # ← NEW: forwarded from SafeSightDetector
 
     @property
     def total_workers(self) -> int:
@@ -55,12 +56,16 @@ class TrackedSafeSightDetector:
         source_type: str = "demo_feed",
         session_epoch: int | None = None,
         enable_voice: bool = True,
+        sign_model_path: Optional[str] = None,   # ← NEW
+        zone_mode: str = "auto",                 # ← NEW
     ) -> None:
         normalized_source = source_type.lower().replace(" ", "_")
         self.detector = SafeSightDetector(
             model_path,
             conf_threshold=conf_threshold,
             enable_voice=enable_voice,
+            sign_model_path=sign_model_path,     # ← forwarded
+            zone_mode=zone_mode,                 # ← forwarded
         )
         self.tracker = DeepSort(max_age=30, n_init=2, max_iou_distance=0.7)
         self.logger = ViolationLogger(
@@ -70,8 +75,13 @@ class TrackedSafeSightDetector:
         self.active_violations: set[tuple[int, str]] = set()
         self.last_seen_violations: set[tuple[int, str]] = set()
 
-    def set_zone(self, points: List[Tuple[int, int]]) -> None:
-        self.detector.set_zone(points)
+    # ── Zone proxies ──────────────────────────────────────────────────────────
+
+    def set_zone(self, points: List[Tuple[int, int]], source: str = "MANUAL") -> None:
+        self.detector.set_zone(points, source=source)
+
+    def set_zone_mode(self, mode: str) -> None:           # ← NEW proxy
+        self.detector.set_zone_mode(mode)
 
     @property
     def zone_polygon(self):
@@ -80,6 +90,12 @@ class TrackedSafeSightDetector:
     @zone_polygon.setter
     def zone_polygon(self, value) -> None:
         self.detector.zone_polygon = value
+
+    @property
+    def zone_source(self) -> str:                         # ← NEW proxy
+        return self.detector.zone_source
+
+    # ── Voice proxies ─────────────────────────────────────────────────────────
 
     @property
     def voice(self):
@@ -92,6 +108,8 @@ class TrackedSafeSightDetector:
     @voice_enabled.setter
     def voice_enabled(self, value: bool) -> None:
         self.detector.voice_enabled = value
+
+    # ── Internal helpers ──────────────────────────────────────────────────────
 
     def _iou(
         self,
@@ -218,4 +236,5 @@ class TrackedSafeSightDetector:
                 "ZONE INTRUSION" in tracked.violations for tracked in tracked_people
             ),
             violation_events=events,
+            zone_source=frame_result.zone_source,   # ← forwarded from SafeSightDetector
         )
