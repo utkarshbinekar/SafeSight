@@ -19,3 +19,6 @@ _pycache_/
 # OS junk
 .DS_Store
 Thumbs.db
+
+# Python Virtual env
+safesight_env/
