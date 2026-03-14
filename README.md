@@ -25,6 +25,10 @@ The application combines:
 SafeSight is designed for CCTV-style safety auditing in industrial and construction environments where operators need both live visibility and an audit trail.
 
 ---
+## 🎥 Project Demo
+
+[![SafeSight Demo](assets/images/image.png)](https://drive.google.com/file/d/1v40BgWEhHlvQZRsgUHy_iyvrp07v16wl/view)
+---
 
 ## Key Features
 
