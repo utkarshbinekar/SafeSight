@@ -18,6 +18,7 @@ from ui.graphs import render_graphs_view
 from ui.live_monitor import render_idle_state, run_monitoring_loop
 from ui.state import initialize_session_state
 from ui.styles import APP_STYLES
+from ui.zone_editor import render_zone_editor
 
 
 load_dotenv()
@@ -81,6 +82,9 @@ with st.container():
     if sidebar.view_mode == "Graphs":
         render_graphs_view(sidebar.selected_csv_path)
     else:
+        if sidebar.zone_mode == "manual":
+            render_zone_editor()
+
         left, right = st.columns([2.2, 1], gap="large")
 
         with left:

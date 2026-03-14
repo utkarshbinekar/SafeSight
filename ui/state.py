@@ -15,6 +15,11 @@ DEFAULT_SESSION_STATE = {
     "alerts_enabled": False,
     "zone_source": "NONE",   # kept in sync by update_metrics() each frame
     "zone_mode":   "auto",   # kept in sync by render_sidebar() each render
+    "manual_zone_points": [],
+    "manual_zone_config_open": False,
+    "manual_zone_frame": None,
+    "manual_zone_frame_size": None,
+    "manual_zone_canvas_rev": 0,
 }
 
 

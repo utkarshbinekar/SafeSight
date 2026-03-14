@@ -223,6 +223,14 @@ body, .stApp {
     padding: 1.5rem;
 }
 
+.zone-editor-card {
+    padding: 1rem 1.1rem 1.25rem 1.1rem;
+    border-radius: 18px;
+    background: linear-gradient(180deg, rgba(13,22,38,0.92), rgba(10,18,32,0.96));
+    border: 1px solid var(--border);
+    margin-bottom: 1.2rem;
+}
+
 [data-testid="stImage"] img { border-radius: 16px; }
 [data-testid="stImage"] button[title="View fullscreen"] { display: none !important; }
 [data-testid="stMetric"] {
