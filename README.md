@@ -168,6 +168,7 @@ pygame
 python-dotenv
 pandas
 streamlit-drawable-canvas
+altair
 ```
 
 ---
