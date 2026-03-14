@@ -6,31 +6,28 @@ import time
 import cv2
 import streamlit as st
 
-from ui.assets import load_default_image
 from ui.components import SidebarConfig, draw_status_alerts
 
 
-def apply_zone(detector, zone_mode: str, zone_input: str) -> None:
+def apply_zone(detector, zone_mode: str, manual_zone_points: list[tuple[int, int]]) -> None:
     """
     Applies the zone configuration to the detector.
 
     - "auto":   set_zone_mode("auto") — ZoneDetector infers zone each frame
-    - "manual": parse zone_input, call set_zone() + set_zone_mode("manual")
+    - "manual": use saved polygon points, call set_zone() + set_zone_mode("manual")
     - "off":    clear the zone entirely — no polygon drawn or enforced
     """
     if zone_mode == "off":
         detector.clear_zone()
         detector.set_zone_mode("manual")   # manual with no polygon = effectively off
     elif zone_mode == "manual":
-        try:
-            pts = []
-            for line in zone_input.strip().split("\n"):
-                x, y = map(int, line.split(","))
-                pts.append((x, y))
-            detector.set_zone(pts, source="MANUAL")
+        if manual_zone_points:
+            detector.set_zone(manual_zone_points, source="MANUAL")
             detector.set_zone_mode("manual")
-        except Exception:
-            st.warning("Invalid zone input — check format (x,y per line).")
+        else:
+            detector.clear_zone()
+            detector.set_zone_mode("manual")
+            st.warning("Manual zone is enabled, but no polygon has been configured yet.")
     else:
         detector.set_zone_mode("auto")
 
@@ -52,13 +49,10 @@ def update_metrics(metrics_row, result) -> None:
 
     metrics_row.empty()
     with metrics_row.container():
-        cols = st.columns(6)
+        cols = st.columns(3)
         cols[0].metric("Workers",    result.total_workers)
         cols[1].metric("Violations", result.violation_count)
-        cols[2].metric("Safe",       result.safe_count)
-        cols[3].metric("Zone",       result.zone_intrusion_count)
-        cols[4].metric("FPS",        f"{result.fps:.1f}")
-        cols[5].metric("Zone src",   result.zone_source)
+        cols[2].metric("FPS",        f"{result.fps:.1f}")
 
 
 def maybe_send_email(alerter, alerter_ready: bool, result) -> None:
@@ -99,8 +93,7 @@ def run_monitoring_loop(
         else:
             detector.voice.disable()
 
-    # Pass zone_mode + raw input — apply_zone handles both modes
-    apply_zone(detector, sidebar.zone_mode, sidebar.zone_input)
+    apply_zone(detector, sidebar.zone_mode, sidebar.manual_zone_points)
 
     cap = open_video_source(sidebar)
 

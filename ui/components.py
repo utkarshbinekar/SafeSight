@@ -8,6 +8,7 @@ from typing import Callable
 import streamlit as st
 
 from ui.assets import load_logo
+from ui.zone_editor import capture_reference_frame
 
 
 @dataclass
@@ -19,6 +20,7 @@ class SidebarConfig:
     uploaded_file: object | None
     zone_mode: str          # "manual" | "auto"  ← replaces use_manual_zone bool
     zone_input: str
+    manual_zone_points: list[tuple[int, int]]
     zone_repeat_interval: int
     selected_csv_path: str | None
 
@@ -128,10 +130,40 @@ def render_sidebar(
         # Mirror zone_mode into session state for header pill sync
         st.session_state["zone_mode"] = zone_mode
         if zone_mode == "manual":
-            zone_input = st.text_area(
-                "Zone Points (x,y per line)",
-                "100,200\n500,200\n500,450\n100,450",
+            saved_points = st.session_state.get("manual_zone_points", [])
+            status = (
+                f"Manual zone configured with {len(saved_points)} points."
+                if saved_points
+                else "No manual zone configured yet."
             )
+            st.caption(status)
+            cfg_col, clear_col = st.columns(2)
+            if cfg_col.button("Configure Zone", use_container_width=True):
+                frame, error = capture_reference_frame(source_type, uploaded_file)
+                if error:
+                    st.warning(error)
+                else:
+                    st.session_state.manual_zone_frame = frame
+                    st.session_state.manual_zone_frame_size = frame.shape[:2]
+                    st.session_state.manual_zone_config_open = True
+                    st.session_state.manual_zone_canvas_rev += 1
+                    if st.session_state.running:
+                        st.session_state.running = False
+                    st.rerun()
+            if clear_col.button("Clear Zone", use_container_width=True):
+                st.session_state.manual_zone_points = []
+                st.session_state.manual_zone_config_open = False
+                st.session_state.manual_zone_frame = None
+                st.session_state.manual_zone_frame_size = None
+                st.session_state.zone_source = "NONE"
+            if saved_points:
+                st.caption(
+                    "Saved points: "
+                    + ", ".join(f"({x},{y})" for x, y in saved_points[:4])
+                    + (" ..." if len(saved_points) > 4 else "")
+                )
+            else:
+                st.caption("Open calibration to draw a polygon over the restricted area.")
         elif zone_mode == "off":
             st.caption("Zone detection is **disabled**. No restricted zone will be drawn or enforced.")
         else:
@@ -253,6 +285,7 @@ def render_sidebar(
         uploaded_file=uploaded_file,
         zone_mode=zone_mode,
         zone_input=zone_input,
+        manual_zone_points=st.session_state.get("manual_zone_points", []),
         zone_repeat_interval=zone_repeat_interval,
         selected_csv_path=selected_csv_path,
     )
@@ -290,14 +323,15 @@ def render_header(use_manual_zone: bool, alerter_ready: bool) -> None:
 
     if zone_mode == "off":
         zone_detection_pill_html = "<span class='zone-pill-off'>Zone Detection Off</span>"
-    elif zone_source == "AUTO:CONES":
-        zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto: Cones</span>"
-    elif zone_source == "AUTO:SIGN":
-        zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto: Sign</span>"
-    elif zone_source == "MANUAL":
+    elif zone_mode == "manual":
         zone_detection_pill_html = "<span class='zone-pill-on'>Zone — Manual</span>"
     else:
-        zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto (scanning…)</span>"
+        if zone_source == "AUTO:CONES":
+            zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto: Cones</span>"
+        elif zone_source == "AUTO:SIGN":
+            zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto: Sign</span>"
+        else:
+            zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto (scanning…)</span>"
 
     voice_pill_html = (
         "<span class='voice-pill-on'>Zone Alert On</span>"

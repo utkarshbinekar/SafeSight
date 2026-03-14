@@ -67,7 +67,7 @@ class TrackedSafeSightDetector:
             sign_model_path=sign_model_path,     # ← forwarded
             zone_mode=zone_mode,                 # ← forwarded
         )
-        self.tracker = DeepSort(max_age=30, n_init=2, max_iou_distance=0.7)
+        self.tracker = DeepSort(max_age=30, n_init=1, max_iou_distance=0.7)
         self.logger = ViolationLogger(
             source_type=normalized_source,
             session_epoch=session_epoch,
@@ -79,6 +79,9 @@ class TrackedSafeSightDetector:
 
     def set_zone(self, points: List[Tuple[int, int]], source: str = "MANUAL") -> None:
         self.detector.set_zone(points, source=source)
+
+    def clear_zone(self) -> None:
+        self.detector.clear_zone()
 
     def set_zone_mode(self, mode: str) -> None:           # ← NEW proxy
         self.detector.set_zone_mode(mode)
