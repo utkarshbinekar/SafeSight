@@ -323,14 +323,15 @@ def render_header(use_manual_zone: bool, alerter_ready: bool) -> None:
 
     if zone_mode == "off":
         zone_detection_pill_html = "<span class='zone-pill-off'>Zone Detection Off</span>"
-    elif zone_source == "AUTO:CONES":
-        zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto: Cones</span>"
-    elif zone_source == "AUTO:SIGN":
-        zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto: Sign</span>"
-    elif zone_source == "MANUAL":
+    elif zone_mode == "manual":
         zone_detection_pill_html = "<span class='zone-pill-on'>Zone — Manual</span>"
     else:
-        zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto (scanning…)</span>"
+        if zone_source == "AUTO:CONES":
+            zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto: Cones</span>"
+        elif zone_source == "AUTO:SIGN":
+            zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto: Sign</span>"
+        else:
+            zone_detection_pill_html = "<span class='zone-pill-auto'>Zone — Auto (scanning…)</span>"
 
     voice_pill_html = (
         "<span class='voice-pill-on'>Zone Alert On</span>"

@@ -49,13 +49,10 @@ def update_metrics(metrics_row, result) -> None:
 
     metrics_row.empty()
     with metrics_row.container():
-        cols = st.columns(6)
+        cols = st.columns(3)
         cols[0].metric("Workers",    result.total_workers)
         cols[1].metric("Violations", result.violation_count)
-        cols[2].metric("Safe",       result.safe_count)
-        cols[3].metric("Zone",       result.zone_intrusion_count)
-        cols[4].metric("FPS",        f"{result.fps:.1f}")
-        cols[5].metric("Zone src",   result.zone_source)
+        cols[2].metric("FPS",        f"{result.fps:.1f}")
 
 
 def maybe_send_email(alerter, alerter_ready: bool, result) -> None:
