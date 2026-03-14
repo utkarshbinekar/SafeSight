@@ -1,40 +1,3 @@
-"""
-zone_detector.py — SafeSight Auto Danger Zone Detector
-═══════════════════════════════════════════════════════
-Handles automatic restricted-zone polygon inference using two methods:
-
-  Priority 1 — Safety Cone Convex Hull
-    If ≥3 Safety Cones are detected by the main YOLO model,
-    compute a convex hull around their centers as the zone boundary.
-
-  Priority 2 — Sign Detection (sign_best.pt)
-    Run a secondary YOLO model trained on danger/restricted signs.
-    The best detected sign bbox is expanded by a configurable padding
-    factor to produce a rectangular zone polygon.
-
-  Fallback — No Zone
-    If neither method finds enough evidence, returns (None, "NONE").
-
-Usage
-─────
-    from detection.zone_detector import ZoneDetector
-
-    zd = ZoneDetector(sign_model_path="models/sign_best.pt")
-
-    # In your main detect loop, after parsing cones:
-    polygon, source = zd.detect(frame, cone_detections)
-    if polygon is not None:
-        detector.set_zone(polygon)
-        detector.zone_source = source
-
-Zone Sources Returned
-─────────────────────
-    "MANUAL"      — managed externally; ZoneDetector does not return this
-    "AUTO:CONES"  — convex hull around ≥3 safety cone centers
-    "AUTO:SIGN"   — expanded bbox around the best sign detection
-    "NONE"        — no zone could be inferred
-"""
-
 import cv2
 import numpy as np
 from ultralytics import YOLO
@@ -42,13 +5,10 @@ from dataclasses import dataclass
 from typing import List, Optional, Tuple
 
 
-# ──────────────────────────────────────────────────────────────
-# Minimal Detection stub (mirrors detector.py — avoids circular import)
-# ──────────────────────────────────────────────────────────────
-
 @dataclass
 class _Det:
     """Lightweight detection used internally by ZoneDetector."""
+
     bbox: Tuple[int, int, int, int]
     label: str
     confidence: float
@@ -59,76 +19,66 @@ class _Det:
         return ((x1 + x2) // 2, (y1 + y2) // 2)
 
 
-# ──────────────────────────────────────────────────────────────
-# ZoneDetector
-# ──────────────────────────────────────────────────────────────
-
 class ZoneDetector:
-    """
-    Infers a restricted-zone polygon from frame content.
 
-    Parameters
-    ──────────
-    sign_model_path   : Path to sign_best.pt weights.
-    sign_conf         : Confidence threshold for sign model  (default 0.40).
-    sign_expand_x     : Horizontal expansion multiplier on sign bbox (default 2.5).
-    sign_expand_y     : Vertical   expansion multiplier on sign bbox (default 2.5).
-    min_cones         : Minimum cones needed to build a hull zone    (default 3).
-    cone_padding      : Extra pixels added around the cone hull      (default 30).
-    prefer_cones      : If True, cone hull wins over sign when both
-                        are available.  Set False to prefer sign.     (default True).
-    """
-
-    # Classes produced by sign_best.pt that we treat as "danger zone markers".
-    # sign_best.pt is purpose-trained — every class it produces IS a danger
-    # indicator.  This set covers both generic names AND the actual class names
-    # from the trained model (dangerous, Explosives, Flammable, Corrosive, etc.)
     DANGER_SIGN_CLASSES = {
         # Generic / common names
-        "danger", "dangerous", "restricted", "restricted area", "no entry",
-        "caution", "warning", "keep out", "authorized personnel only",
-        "hazard", "do not enter",
-        "sign", "danger sign", "warning sign", "safety sign",
+        "danger",
+        "dangerous",
+        "restricted",
+        "restricted area",
+        "no entry",
+        "caution",
+        "warning",
+        "keep out",
+        "authorized personnel only",
+        "hazard",
+        "do not enter",
+        "sign",
+        "danger sign",
+        "warning sign",
+        "safety sign",
         # Actual sign_best.pt class names (lowercase for matching)
-        "explosives", "flammable", "flammable gases", "flammable liquid",
-        "corrosive", "radioactive", "poisons", "toxic gases",
-        "oxidizing substances", "hazardous voltage",
+        "explosives",
+        "flammable",
+        "flammable gases",
+        "flammable liquid",
+        "corrosive",
+        "radioactive",
+        "poisons",
+        "toxic gases",
+        "oxidizing substances",
+        "hazardous voltage",
         "miscellaneous dangerous goods",
     }
 
     def __init__(
         self,
         sign_model_path: str,
-        sign_conf: float       = 0.40,
-        sign_expand_x: float   = 2.5,
-        sign_expand_y: float   = 2.5,
-        min_cones: int         = 3,
-        cone_padding: int      = 30,
-        prefer_cones: bool     = True,
+        sign_conf: float = 0.40,
+        sign_expand_x: float = 2.5,
+        sign_expand_y: float = 2.5,
+        min_cones: int = 3,
+        cone_padding: int = 30,
+        prefer_cones: bool = True,
     ):
         print(f"🔍 Loading sign detection model: {sign_model_path}")
-        self.sign_model    = YOLO(sign_model_path)
-        self.sign_conf     = sign_conf
+        self.sign_model = YOLO(sign_model_path)
+        self.sign_conf = sign_conf
         self.sign_expand_x = sign_expand_x
         self.sign_expand_y = sign_expand_y
-        self.min_cones     = min_cones
-        self.cone_padding  = cone_padding
-        self.prefer_cones  = prefer_cones
+        self.min_cones = min_cones
+        self.cone_padding = cone_padding
+        self.prefer_cones = prefer_cones
 
-        # Normalise class names to lowercase for matching
         self._sign_classes_lower = {c.lower() for c in self.DANGER_SIGN_CLASSES}
 
         print(f"✅ Sign model loaded | classes: {list(self.sign_model.names.values())}")
 
-
-    # ──────────────────────────────────────────────────────────
-    # Public API
-    # ──────────────────────────────────────────────────────────
-
     def detect(
         self,
         frame: np.ndarray,
-        cone_detections: list,          # list of Detection objects from main model
+        cone_detections: list,
     ) -> Tuple[Optional[np.ndarray], str]:
         """
         Returns (polygon, source) where:
@@ -157,11 +107,6 @@ class ZoneDetector:
         self._last_detected_sign = None
         return None, "NONE"
 
-
-    # ──────────────────────────────────────────────────────────
-    # Method 1 — Safety Cone Convex Hull
-    # ──────────────────────────────────────────────────────────
-
     def _cone_hull(self, cones: list) -> Optional[np.ndarray]:
         """
         Builds a convex hull polygon around cone bounding-box centers.
@@ -174,7 +119,6 @@ class ZoneDetector:
 
         centers = np.array([c.center for c in cones], dtype=np.float32)
 
-        # Expand slightly around each center using cone_padding
         if self.cone_padding > 0:
             padded = []
             for cx, cy in centers:
@@ -186,29 +130,18 @@ class ZoneDetector:
         hull = cv2.convexHull(centers)
         return hull.astype(np.int32)
 
-
-    # ──────────────────────────────────────────────────────────
-    # Method 2 — Sign Detection + BBox Expansion
-    # ──────────────────────────────────────────────────────────
-
     def _sign_zone(self, frame: np.ndarray) -> Optional[np.ndarray]:
         polygon, _ = self._sign_zone_with_det(frame)
         return polygon
 
     def _sign_zone_with_det(self, frame: np.ndarray):
-        """Returns (polygon, _Det | None) — runs model only once."""
         best = self._find_best_sign(frame)
         if best is None:
             return None, None
         h, w = frame.shape[:2]
         return self._expand_bbox_to_polygon(best.bbox, w, h), best
 
-
     def _find_best_sign(self, frame: np.ndarray) -> Optional[_Det]:
-        """
-        Returns the highest-confidence matching sign detection, or None.
-        Exposed so SafeSightDetector can cache the raw bbox for overlay drawing.
-        """
         if self.sign_model is None:
             return None
 
@@ -223,13 +156,10 @@ class ZoneDetector:
 
         for box in results.boxes:
             label = self.sign_model.names[int(box.cls[0])].lower()
-            conf  = float(box.conf[0])
+            conf = float(box.conf[0])
 
-            # sign_best.pt is a purpose-trained danger-sign detector.
-            # Trust every class it produces — the name filter is only a
-            # safety net for large general-purpose models (>50 classes).
             is_danger = (
-                len(self.sign_model.names) <= 50      # dedicated model → trust all
+                len(self.sign_model.names) <= 50  # dedicated model → trust all
                 or label in self._sign_classes_lower  # large general model → filter
             )
             if not is_danger:
@@ -243,17 +173,13 @@ class ZoneDetector:
 
         return best
 
-
     def _expand_bbox_to_polygon(
         self,
         bbox: Tuple[int, int, int, int],
         frame_w: int,
         frame_h: int,
     ) -> np.ndarray:
-        """
-        Expands a sign bounding box outwards by expand_x / expand_y,
-        clipped to frame dimensions. Returns a rectangular polygon.
-        """
+
         x1, y1, x2, y2 = bbox
         bw = x2 - x1
         bh = y2 - y1
@@ -263,24 +189,22 @@ class ZoneDetector:
         half_w = (bw / 2) * self.sign_expand_x
         half_h = (bh / 2) * self.sign_expand_y
 
-        nx1 = int(max(0,       cx - half_w))
-        ny1 = int(max(0,       cy - half_h))
+        nx1 = int(max(0, cx - half_w))
+        ny1 = int(max(0, cy - half_h))
         nx2 = int(min(frame_w, cx + half_w))
         ny2 = int(min(frame_h, cy + half_h))
 
-        polygon = np.array([
-            [nx1, ny1],
-            [nx2, ny1],
-            [nx2, ny2],
-            [nx1, ny2],
-        ], dtype=np.int32)
+        polygon = np.array(
+            [
+                [nx1, ny1],
+                [nx2, ny1],
+                [nx2, ny2],
+                [nx1, ny2],
+            ],
+            dtype=np.int32,
+        )
 
         return polygon
-
-
-    # ──────────────────────────────────────────────────────────
-    # Diagnostics helper (optional — useful during development)
-    # ──────────────────────────────────────────────────────────
 
     def annotate_debug(
         self,
@@ -295,8 +219,24 @@ class ZoneDetector:
         out = frame.copy()
         if polygon is not None:
             cv2.polylines(out, [polygon], True, (0, 255, 128), 2)
-            cx = int(polygon[:, 0].mean()) if polygon.ndim == 2 else int(polygon[:, 0, 0].mean())
-            cy = int(polygon[:, 1].mean()) if polygon.ndim == 2 else int(polygon[:, 0, 1].mean())
-            cv2.putText(out, f"[{source}]", (cx - 50, cy),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 128), 2)
+            cx = (
+                int(polygon[:, 0].mean())
+                if polygon.ndim == 2
+                else int(polygon[:, 0, 0].mean())
+            )
+            cy = (
+                int(polygon[:, 1].mean())
+                if polygon.ndim == 2
+                else int(polygon[:, 0, 1].mean())
+            )
+            cv2.putText(
+                out,
+                f"[{source}]",
+                (cx - 50, cy),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.6,
+                (0, 255, 128),
+                2,
+            )
         return out
+

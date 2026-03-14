@@ -1,13 +1,3 @@
-"""
-alerts.py — SafeSight Email Alerting (Brevo only)
-─────────────────────────────────────────────────
-Required .env vars:
-    SAFESIGHT_FROM_EMAIL      sender address
-    SAFESIGHT_TO_EMAIL        comma-separated recipient list
-    SAFESIGHT_BREVO_API_KEY   starts with xkeysib-
-    SAFESIGHT_COOLDOWN_SEC    seconds between alerts (default 60)
-"""
-
 from __future__ import annotations
 
 import os
@@ -21,30 +11,28 @@ from dataclasses import dataclass
 logger = logging.getLogger(__name__)
 
 
-# ─────────────────────────────────────────
-# Config
-# ─────────────────────────────────────────
-
 @dataclass
 class AlertConfig:
-    from_email:    str
-    to_emails:     list[str]
+    from_email: str
+    to_emails: list[str]
     brevo_api_key: str
-    cooldown_sec:  float = 60.0
+    cooldown_sec: float = 60.0
 
     @classmethod
     def from_env(cls) -> "AlertConfig":
         from_addr = os.environ.get("SAFESIGHT_FROM_EMAIL", "").strip()
-        to_raw    = os.environ.get("SAFESIGHT_TO_EMAIL",   "").strip()
-        api_key   = os.environ.get("SAFESIGHT_BREVO_API_KEY", "").strip()
-        cooldown  = float(os.environ.get("SAFESIGHT_COOLDOWN_SEC", "60"))
+        to_raw = os.environ.get("SAFESIGHT_TO_EMAIL", "").strip()
+        api_key = os.environ.get("SAFESIGHT_BREVO_API_KEY", "").strip()
+        cooldown = float(os.environ.get("SAFESIGHT_COOLDOWN_SEC", "60"))
 
         missing = [
-            name for name, val in [
-                ("SAFESIGHT_FROM_EMAIL",    from_addr),
-                ("SAFESIGHT_TO_EMAIL",      to_raw),
+            name
+            for name, val in [
+                ("SAFESIGHT_FROM_EMAIL", from_addr),
+                ("SAFESIGHT_TO_EMAIL", to_raw),
                 ("SAFESIGHT_BREVO_API_KEY", api_key),
-            ] if not val
+            ]
+            if not val
         ]
         if missing:
             raise EnvironmentError(
@@ -59,10 +47,6 @@ class AlertConfig:
             cooldown_sec=cooldown,
         )
 
-
-# ─────────────────────────────────────────
-# Email builders
-# ─────────────────────────────────────────
 
 def _build_html(count: int, timestamp: str) -> str:
     return f"""
@@ -106,15 +90,11 @@ def _build_plain(count: int, timestamp: str) -> str:
     )
 
 
-# ─────────────────────────────────────────
-# Brevo dispatch
-# ─────────────────────────────────────────
-
 def _send_brevo(cfg: AlertConfig, subject: str, html: str, plain: str) -> None:
     payload = {
-        "sender":      {"email": cfg.from_email},
-        "to":          [{"email": addr} for addr in cfg.to_emails],
-        "subject":     subject,
+        "sender": {"email": cfg.from_email},
+        "to": [{"email": addr} for addr in cfg.to_emails],
+        "subject": subject,
         "htmlContent": html,
         "textContent": plain,
     }
@@ -123,9 +103,9 @@ def _send_brevo(cfg: AlertConfig, subject: str, html: str, plain: str) -> None:
         "https://api.brevo.com/v3/smtp/email",
         data=json.dumps(payload).encode("utf-8"),
         headers={
-            "api-key":      cfg.brevo_api_key,
+            "api-key": cfg.brevo_api_key,
             "Content-Type": "application/json",
-            "Accept":       "application/json",
+            "Accept": "application/json",
         },
         method="POST",
     )
@@ -143,10 +123,6 @@ def _send_brevo(cfg: AlertConfig, subject: str, html: str, plain: str) -> None:
     logger.info("Zone intrusion alert sent via Brevo to %s", cfg.to_emails)
 
 
-# ─────────────────────────────────────────
-# Public class
-# ─────────────────────────────────────────
-
 class ZoneIntrusionAlerter:
 
     def __init__(self, config: AlertConfig):
@@ -156,8 +132,6 @@ class ZoneIntrusionAlerter:
     @classmethod
     def from_env(cls) -> "ZoneIntrusionAlerter":
         return cls(AlertConfig.from_env())
-
-    # ── main entry point ──────────────────
 
     def notify_if_needed(self, result) -> bool:
         """
@@ -172,15 +146,17 @@ class ZoneIntrusionAlerter:
             return False
 
         timestamp = time.strftime("%Y-%m-%d %H:%M:%S")
-        count     = result.zone_intrusion_count
-        subject   = f"[SafeSight] ⚠ Zone Intrusion — {count} worker(s) detected"
+        count = result.zone_intrusion_count
+        subject = f"[SafeSight] ⚠ Zone Intrusion — {count} worker(s) detected"
 
-        # Let exceptions propagate so app.py can surface them in the UI
-        _send_brevo(self.cfg, subject, _build_html(count, timestamp), _build_plain(count, timestamp))
+        _send_brevo(
+            self.cfg,
+            subject,
+            _build_html(count, timestamp),
+            _build_plain(count, timestamp),
+        )
         self._last_sent_at = now
         return True
-
-    # ── helpers ───────────────────────────
 
     @property
     def cooldown_remaining(self) -> float:
@@ -188,3 +164,4 @@ class ZoneIntrusionAlerter:
 
     def reset_cooldown(self) -> None:
         self._last_sent_at = 0.0
+
