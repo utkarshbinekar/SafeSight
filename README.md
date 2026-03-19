@@ -424,6 +424,14 @@ Training configuration:
 - Worker-level incident logging
 
 ---
+## Individual Contributions
+
+- **Utkarsh Binekar(Leader)** - project bootstrap, model integration, auto restricted-zone detection using cones/signs, email alerts, graphs support, documentation updates
+- **Shubhranil Paul** - frontend dashboard design, modular Streamlit UI refactor, manual restricted-zone editor, DeepSORT/logging integration, analytics UI improvements
+- **Raj Verma** - core YOLOv8 and OpenCV detection pipeline, PPE compliance logic, overlay pipeline improvements, voice alert feature
+- **Balaji Mooppanar** - requirements setup, repository hygiene, project structure updates, documentation and formatting improvements
+
+---
 
 ## Team Code Crusaders
 
